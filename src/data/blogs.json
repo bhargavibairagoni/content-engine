@@ -1,0 +1,53 @@
+[
+  {
+    "id": "blog-1",
+    "slug": "ai-in-healthcare",
+    "title": "How Artificial Intelligence is Revolutionizing Modern Healthcare in 2026",
+    "excerpt": "Discover how predictive diagnostics, AI medical imaging, and personalized treatment plans are saving lives and optimizing hospital workflows.",
+    "content": "<p>Artificial Intelligence (AI) has transitioned from an experimental technology to a core pillar of modern medical infrastructure. In 2026, healthcare providers across the globe leverage AI algorithms to diagnose diseases earlier, streamline administrative burdens, and personalize patient care with unprecedented precision.</p><h2>1. Early Disease Detection via Predictive AI</h2><p>Machine learning models trained on millions of anonymized radiological scans can now spot subtle anomalies in X-rays, MRIs, and CT scans long before human eyes can detect them.</p><h2>2. Generative AI in Clinical Documentation</h2><p>Ambient AI scribes listen to patient consultations in real time, drafting structured clinical notes and discharge summaries automatically.</p>",
+    "author": {
+      "name": "Dr. Aris Thorne",
+      "role": "Chief Health AI Researcher",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
+    },
+    "category": "Healthcare & MedTech",
+    "readTime": "5 min read",
+    "publishedAt": "2026-08-04",
+    "thumbnail": "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=80",
+    "status": "published"
+  },
+  {
+    "id": "blog-2",
+    "slug": "top-ai-trends-2026",
+    "title": "Top Enterprise AI Trends Shaping Software Architecture in 2026",
+    "excerpt": "From autonomous agentic workflows to edge vector search, explore the key AI architectures every CTO and Software Architect must master.",
+    "content": "<p>The enterprise AI landscape has rapidly shifted from static LLM prompt engineering to autonomous, multi-agent orchestrations. Tech leads are redesigning core architectures to handle real-time vector search and white-label AI content automation.</p><h2>Agentic Workflows</h2><p>Teams are adopting small, purpose-built agents that coordinate via events and queues. These agents perform observability tasks, run CI flows, and generate content artifacts autonomously.</p><h2>Edge Vector Search</h2><p>Bringing embeddings closer to the edge reduces latency for personalized experiences and enables private, on-device relevance matching for customers with strict data residency needs.</p><h2>Operational Patterns</h2><p>Design patterns now include agent registries, capability descriptors, and secure tool sandboxes. Observability surfaces not only metrics but also agent decisions and their reasoning traces.</p>",
+    "author": {
+      "name": "Sarah Jenkins",
+      "role": "VP of Enterprise Solutions",
+      "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80"
+    },
+    "category": "Enterprise Tech",
+    "readTime": "7 min read",
+    "publishedAt": "2026-08-01",
+    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80",
+    "status": "published"
+  },
+  {
+    "id": "blog-3",
+    "slug": "generative-ai-enterprise",
+    "title": "Building Scalable White-Label AI Content Engines for Multi-Tenant Platforms",
+    "excerpt": "A deep dive into subpath routing, reverse proxy edge caching, and zero-downtime content publishing across thousands of enterprise client domains.",
+    "content": "<p>When building SaaS platforms, serving customer content under central domains like content.com deprives customers of domain authority. White-label subpath publishing (e.g. hutechsolutions.com/blog) solves this problem by proxying requests seamlessly.</p>",
+    "author": {
+      "name": "Marcus Vance",
+      "role": "Principal Software Architect",
+      "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80"
+    },
+    "category": "Architecture & SEO",
+    "readTime": "6 min read",
+    "publishedAt": "2026-07-28",
+    "thumbnail": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80",
+    "status": "published"
+  }
+]
