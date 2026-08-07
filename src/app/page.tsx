@@ -1,30 +1,52 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Cpu, CheckCircle2, RefreshCw, Globe, ArrowUpRight, Sparkles, FileText, Rocket, ShieldCheck, Search } from 'lucide-react';
-import type { BlogPost } from '@/lib/blogs';
+import Link from 'next/link';
 import Layout from '@/components/Layout';
-import DashboardShell from '@/components/admin/DashboardShell';
+import StatusBadge from '@/components/admin/StatusBadge';
+import BlogPreviewModal from '@/components/admin/BlogPreviewModal';
+import PublishModal from '@/components/admin/PublishModal';
+import RejectModal from '@/components/admin/RejectModal';
+import { useToast } from '@/components/ui/Toast';
+import { useUserRole } from '@/components/admin/UserRoleContext';
+import type { BlogPost } from '@/lib/blogs';
+import {
+  FileText,
+  FileEdit,
+  Clock,
+  Globe,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  ArrowUpRight,
+  Eye,
+  Rocket,
+  CheckCircle2,
+  AlertCircle,
+  Copy,
+  Trash2,
+  Edit,
+  PenTool,
+} from 'lucide-react';
 
-export default function EngineDashboard() {
+export default function DashboardPage() {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [publishingId, setPublishingId] = useState<string | null>(null);
-  const [notification, setNotification] = useState<string | null>(null);
+  const [previewBlog, setPreviewBlog] = useState<BlogPost | null>(null);
+  const [publishBlog, setPublishBlog] = useState<BlogPost | null>(null);
+  const [rejectBlog, setRejectBlog] = useState<BlogPost | null>(null);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'draft' | 'published'>('all');
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [category, setCategory] = useState('Developer Tools');
-  const [excerpt, setExcerpt] = useState('');
-  const [contentBody, setContentBody] = useState('');
-  const [creating, setCreating] = useState(false);
+
+  const { showToast } = useToast();
+  const { currentUser } = useUserRole();
 
   const fetchBlogs = async () => {
     try {
       const res = await fetch('/api/blogs');
-      const data = await res.json();
-      setBlogs(data);
+      if (res.ok) {
+        const data = await res.json();
+        setBlogs(data);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -36,266 +58,348 @@ export default function EngineDashboard() {
     fetchBlogs();
   }, []);
 
-  const handlePublish = async (id: string, title: string) => {
-    setPublishingId(id);
-    setNotification(null);
+  const handleSync = async () => {
+    try {
+      const res = await fetch('/api/sync', { method: 'POST' });
+      if (res.ok) {
+        showToast('Tenant website content reconciled successfully!', 'success');
+        await fetchBlogs();
+      } else {
+        showToast('Failed to sync tenant content', 'error');
+      }
+    } catch (err) {
+      showToast('Error syncing tenant content', 'error');
+    }
+  };
 
+  const handlePublishSubmit = async ({
+    id,
+    targetDomain,
+    publishPath,
+    slug,
+  }: {
+    id: string;
+    targetDomain: string;
+    publishPath: string;
+    slug: string;
+  }) => {
     try {
       const res = await fetch('/api/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, targetDomain, publishPath, slug }),
       });
 
       if (res.ok) {
-        setNotification(`Pushed "${title}" to the tenant website.`);
+        const data = await res.json();
+        showToast(data.message || 'Article published to tenant website!', 'success');
         await fetchBlogs();
+      } else {
+        showToast('Publishing failed', 'error');
       }
     } catch (err) {
-      alert('Failed to connect to Content Engine backend');
-    } finally {
-      setPublishingId(null);
+      showToast('Error publishing article', 'error');
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Delete "${title}"? This action cannot be undone.`)) return;
+  const handleApprove = async (id: string, title: string) => {
     try {
-      const res = await fetch('/api/blogs', {
-        method: 'DELETE',
+      const res = await fetch('/api/approve', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
       });
       if (res.ok) {
-        setNotification(`Deleted "${title}" from Content Engine`);
+        showToast(`Approved "${title}"! Ready for publishing.`, 'success');
         await fetchBlogs();
-      } else {
-        const err = await res.json();
-        alert('Delete failed: ' + (err?.error || res.statusText));
       }
     } catch (err) {
-      alert('Failed to delete article');
+      showToast('Failed to approve blog', 'error');
     }
   };
 
-  const handleSync = async () => {
-    setNotification(null);
+  const handleConfirmReject = async (id: string, comment: string) => {
     try {
-      const res = await fetch('/api/sync', { method: 'POST' });
+      const res = await fetch('/api/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, adminComment: comment }),
+      });
       if (res.ok) {
-        setNotification('Tenant content synced with the latest published articles.');
+        showToast('Returned blog draft to writer with comments.', 'info');
         await fetchBlogs();
-      } else {
-        const err = await res.json();
-        alert('Sync failed: ' + (err?.error || res.statusText));
       }
     } catch (err) {
-      alert('Failed to sync tenant content');
+      showToast('Failed to reject blog', 'error');
+    }
+  };
+
+  const handleDuplicate = async (id: string) => {
+    try {
+      const res = await fetch('/api/blogs/duplicate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      if (res.ok) {
+        showToast('Blog duplicated as a new draft!', 'success');
+        await fetchBlogs();
+      }
+    } catch (err) {
+      showToast('Failed to duplicate blog', 'error');
+    }
+  };
+
+  const handleDelete = async (id: string, title: string) => {
+    if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
+    try {
+      const res = await fetch(`/api/blogs/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast(`Deleted "${title}"`, 'success');
+        await fetchBlogs();
+      }
+    } catch (err) {
+      showToast('Failed to delete article', 'error');
     }
   };
 
   const publishedCount = blogs.filter((b) => b.status === 'published').length;
-  const draftCount = blogs.filter((b) => b.status === 'draft').length;
-  const visibleBlogs = blogs.filter((blog) => {
-    const matchesSearch = `${blog.title} ${blog.category}`.toLowerCase().includes(search.toLowerCase());
-    const matchesFilter = filter === 'all' ? true : blog.status === filter;
-    return matchesSearch && matchesFilter;
-  });
+  const draftCount = blogs.filter((b) => b.status === 'draft' || b.status === 'rejected').length;
+  const pendingCount = blogs.filter((b) => b.status === 'pending_approval').length;
+  const approvedCount = blogs.filter((b) => b.status === 'approved').length;
+
+  const filteredBlogs = blogs.filter((b) =>
+    `${b.title} ${b.category} ${b.slug}`.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
-    <Layout>
-      <DashboardShell title="Content Operations Center" description="Design, review, and publish polished AI-generated articles into the tenant website with enterprise-grade controls.">
-        <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20 backdrop-blur">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-indigo-300">
-                <Cpu className="h-4 w-4" />
-                Site 1 • Internal CMS
-              </div>
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Centralized AI publishing workflow</h2>
-              <p className="mt-4 text-base leading-8 text-slate-300">
-                This console supports the demonstration of an AI content engine that generates draft assets, reviews them, and pushes the selected publishing state into the tenant experience.
-              </p>
+    <Layout
+      title="Content Operations Dashboard"
+      description="Manage AI content workflows, editorial approvals, and multi-domain publishing."
+      searchValue={search}
+      onSearchChange={setSearch}
+    >
+      {/* Welcome Banner */}
+      <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 p-8 shadow-2xl">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-300">
+              <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+              AI Publishing Engine • Port 3001
             </div>
-            <a href="http://localhost:3002/blog" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-2xl border border-indigo-400/30 bg-indigo-500/15 px-4 py-3 text-sm font-semibold text-indigo-200 transition hover:bg-indigo-500/20">
-              <Globe className="h-4 w-4" />
-              Preview tenant site
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
+            <h2 className="text-3xl font-extrabold text-white tracking-tight sm:text-4xl">
+              Welcome back, {currentUser.name}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-300">
+              Operating as <strong className="text-white">{currentUser.role}</strong>. You have{' '}
+              <span className="font-semibold text-amber-300">{pendingCount} articles pending approval</span> and{' '}
+              <span className="font-semibold text-emerald-300">{publishedCount} active published stories</span>.
+            </p>
           </div>
-
-          {notification ? (
-            <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-emerald-200 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-5 w-5" />
-                <span className="text-sm font-medium">{notification}</span>
-              </div>
-              <a href="http://localhost:3002/blog" target="_blank" rel="noreferrer" className="text-sm font-semibold text-emerald-300 underline-offset-4 hover:underline">Open published content →</a>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/create"
+              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition"
+            >
+              <Plus className="h-4 w-4" />
+              Create Article
+            </Link>
+            <button
+              onClick={handleSync}
+              className="inline-flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-3 text-sm font-semibold text-emerald-300 transition"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Sync Tenant
+            </button>
+          </div>
         </div>
+      </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {[
-            { label: 'Total assets', value: blogs.length, icon: FileText },
-            { label: 'Published', value: publishedCount, icon: Rocket },
-            { label: 'Draft queue', value: draftCount, icon: ShieldCheck },
-          ].map(({ label, value, icon: Icon }) => (
-            <div key={label} className="rounded-[24px] border border-white/10 bg-slate-900/80 p-6 shadow-xl shadow-black/20">
+      {/* Metric Cards */}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { label: 'Total Content', value: blogs.length, icon: FileText, color: 'text-indigo-400', border: 'border-indigo-500/20' },
+          { label: 'Drafts & Rejected', value: draftCount, icon: FileEdit, color: 'text-slate-400', border: 'border-white/10' },
+          { label: 'Pending Approval', value: pendingCount, icon: Clock, color: 'text-amber-400', border: 'border-amber-500/30' },
+          { label: 'Published Live', value: publishedCount, icon: Globe, color: 'text-emerald-400', border: 'border-emerald-500/30' },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.label}
+              className={`rounded-[24px] border ${card.border} bg-slate-900/80 p-6 shadow-xl backdrop-blur space-y-3`}
+            >
               <div className="flex items-center justify-between">
-                <span className="text-sm uppercase tracking-[0.28em] text-slate-400">{label}</span>
-                <div className="rounded-2xl border border-indigo-400/20 bg-indigo-500/10 p-2 text-indigo-300"><Icon className="h-4 w-4" /></div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">{card.label}</span>
+                <div className={`rounded-xl border border-white/10 bg-slate-950 p-2.5 ${card.color}`}>
+                  <Icon className="h-4 w-4" />
+                </div>
               </div>
-              <p className="mt-4 text-3xl font-semibold text-white">{value}</p>
+              <p className="text-3xl font-extrabold text-white">{card.value}</p>
             </div>
-          ))}
-        </div>
+          );
+        })}
+      </div>
 
-        <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-          <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h3 className="text-xl font-semibold text-white">Create and refine content</h3>
-                <p className="mt-1 text-sm text-slate-400">Save drafts and prepare polished stories for the tenant’s public experience.</p>
-              </div>
-              <button onClick={handleSync} className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20">
-                Sync tenant
-              </button>
-            </div>
-
-            <div className="mt-6 grid gap-3">
-              <div className="grid gap-3 md:grid-cols-2">
-                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Article title" className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500" />
-                <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="Slug" className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500" />
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category" className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500" />
-                <input value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="Short excerpt" className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500" />
-              </div>
-              <textarea value={contentBody} onChange={(e) => setContentBody(e.target.value)} placeholder="Article HTML content" rows={6} className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500" />
-              <button
-                disabled={creating || !title}
-                onClick={async () => {
-                  setCreating(true);
-                  try {
-                    const res = await fetch('/api/blogs', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ title, slug, category, excerpt, content: contentBody, status: 'draft' }),
-                    });
-                    if (res.ok) {
-                      setNotification('Article saved to Content Engine as a draft.');
-                      setTitle('');
-                      setSlug('');
-                      setCategory('Developer Tools');
-                      setExcerpt('');
-                      setContentBody('');
-                      await fetchBlogs();
-                    } else {
-                      const err = await res.json();
-                      alert('Create failed: ' + (err?.error || res.statusText));
-                    }
-                  } catch (err) {
-                    alert('Failed to create article');
-                  } finally {
-                    setCreating(false);
-                  }
-                }}
-                className="rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {creating ? 'Saving…' : 'Save draft'}
-              </button>
-            </div>
+      {/* Main Content Table */}
+      <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl backdrop-blur space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-xl font-bold text-white tracking-tight">Recent Content Queue</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Filter, preview, approve, and publish blog articles.</p>
           </div>
-
-          <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20">
-            <div className="flex items-center gap-2 text-indigo-300">
-              <Sparkles className="h-4 w-4" />
-              <span className="text-sm font-semibold uppercase tracking-[0.3em]">AI generation assistant</span>
-            </div>
-            <h3 className="mt-4 text-2xl font-semibold text-white">Workflows that feel like a modern SaaS platform</h3>
-            <p className="mt-3 text-sm leading-7 text-slate-400">The experience combines editorial review, content staging, and tenant publishing into one streamlined admin experience.</p>
-            <div className="mt-6 space-y-3 text-sm text-slate-300">
-              <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">• Drafts stay isolated until the publish action is triggered.</div>
-              <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">• Publishing pushes the article across the tenant routing boundary.</div>
-              <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">• Sync keeps the tenant’s published listing aligned in real time.</div>
-            </div>
+          <div className="flex items-center gap-3">
+            <Link href="/blogs" className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition">
+              View All Content →
+            </Link>
           </div>
         </div>
 
-        <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h3 className="text-xl font-semibold text-white">Content queue</h3>
-              <p className="mt-1 text-sm text-slate-400">Search, filter, and publish content into the public tenant experience.</p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <label className="flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-slate-400">
-                <Search className="h-4 w-4" />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
-              </label>
-              <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | 'draft' | 'published')} className="rounded-2xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-white outline-none">
-                <option value="all">All content</option>
-                <option value="draft">Drafts</option>
-                <option value="published">Published</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="mt-6 overflow-hidden rounded-2xl border border-white/10">
-            <table className="min-w-full text-left text-sm text-slate-300">
-              <thead className="bg-slate-950/80 text-xs uppercase tracking-[0.28em] text-slate-400">
+        <div className="overflow-x-auto rounded-2xl border border-white/10">
+          <table className="w-full text-left text-sm text-slate-300">
+            <thead className="bg-slate-950/80 text-xs uppercase tracking-wider text-slate-400 border-b border-white/10">
+              <tr>
+                <th className="px-6 py-4 font-semibold">Article Title & Author</th>
+                <th className="px-6 py-4 font-semibold">Category</th>
+                <th className="px-6 py-4 font-semibold">Status</th>
+                <th className="px-6 py-4 font-semibold">Domain Target</th>
+                <th className="px-6 py-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/10 bg-slate-900/60">
+              {loading ? (
                 <tr>
-                  <th className="px-5 py-4">Article</th>
-                  <th className="px-5 py-4">Category</th>
-                  <th className="px-5 py-4">Status</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
+                  <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                    Loading content queue...
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10 bg-slate-900/70">
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="px-5 py-10 text-center text-slate-400">Loading content queue…</td>
-                  </tr>
-                ) : visibleBlogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-5 py-10 text-center text-slate-400">No content matches the current view. Try a broader search.</td>
-                  </tr>
-                ) : (
-                  visibleBlogs.map((blog) => (
-                    <tr key={blog.id} className="transition hover:bg-white/5">
-                      <td className="px-5 py-4">
-                        <div className="font-semibold text-white">{blog.title}</div>
-                        <div className="mt-1 text-xs text-slate-400">{blog.excerpt}</div>
-                      </td>
-                      <td className="px-5 py-4"><span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300">{blog.category}</span></td>
-                      <td className="px-5 py-4">
-                        {blog.status === 'published' ? (
-                          <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">Published</span>
-                        ) : (
-                          <span className="rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300">Draft</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {blog.status === 'published' ? (
-                            <a href={`http://localhost:3002/blog/${blog.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-indigo-300 hover:text-indigo-200">Preview →</a>
-                          ) : (
-                            <button disabled={publishingId === blog.id} onClick={() => handlePublish(blog.id, blog.title)} className="rounded-2xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-700">
-                              {publishingId === blog.id ? 'Publishing…' : 'Publish'}
+              ) : filteredBlogs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                    No articles found matching search criteria.
+                  </td>
+                </tr>
+              ) : (
+                filteredBlogs.slice(0, 6).map((blog) => (
+                  <tr key={blog.id} className="transition hover:bg-white/[0.03]">
+                    <td className="px-6 py-4">
+                      <div className="font-semibold text-white">{blog.title}</div>
+                      <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+                        <span>By {blog.author.name}</span>
+                        <span>•</span>
+                        <span>{blog.readTime}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
+                        {blog.category}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <StatusBadge status={blog.status} />
+                      {blog.status === 'rejected' && blog.adminComment && (
+                        <p className="text-[11px] text-rose-300 italic mt-1 line-clamp-1">
+                          Comment: {blog.adminComment}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-xs font-mono text-slate-400">
+                      {blog.targetDomain || 'hutechsolutions.ai'}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {/* Preview */}
+                        <button
+                          onClick={() => setPreviewBlog(blog)}
+                          title="Preview Tenant View"
+                          className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-indigo-600/20 hover:text-indigo-300 transition"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+
+                        {/* Edit */}
+                        <Link
+                          href={`/blogs/${blog.id}/edit`}
+                          title="Edit Article"
+                          className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-white/10 hover:text-white transition"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Link>
+
+                        {/* Admin Approval Actions */}
+                        {blog.status === 'pending_approval' && currentUser.roleType === 'admin' && (
+                          <>
+                            <button
+                              onClick={() => handleApprove(blog.id, blog.title)}
+                              className="rounded-xl bg-indigo-600/20 border border-indigo-500/30 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/30 transition"
+                            >
+                              Approve
                             </button>
-                          )}
-                          <button onClick={() => handleDelete(blog.id, blog.title)} className="rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300 transition hover:bg-red-500/20">Delete</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                            <button
+                              onClick={() => setRejectBlog(blog)}
+                              className="rounded-xl bg-rose-600/20 border border-rose-500/30 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-600/30 transition"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+
+                        {/* Publish Launcher */}
+                        {(blog.status === 'approved' || blog.status === 'draft') && (
+                          <button
+                            onClick={() => setPublishBlog(blog)}
+                            className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition flex items-center gap-1.5"
+                          >
+                            <Rocket className="h-3.5 w-3.5" />
+                            Publish
+                          </button>
+                        )}
+
+                        {/* Duplicate */}
+                        <button
+                          onClick={() => handleDuplicate(blog.id)}
+                          title="Duplicate Article"
+                          className="rounded-xl border border-white/10 p-2 text-slate-400 hover:bg-white/10 hover:text-slate-200 transition"
+                        >
+                          <Copy className="h-4 w-4" />
+                        </button>
+
+                        {/* Delete */}
+                        <button
+                          onClick={() => handleDelete(blog.id, blog.title)}
+                          title="Delete Article"
+                          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 transition"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      </DashboardShell>
+      </div>
+
+      {/* Modals */}
+      <BlogPreviewModal
+        blog={previewBlog}
+        isOpen={!!previewBlog}
+        onClose={() => setPreviewBlog(null)}
+      />
+      <PublishModal
+        blog={publishBlog}
+        isOpen={!!publishBlog}
+        onClose={() => setPublishBlog(null)}
+        onConfirmPublish={handlePublishSubmit}
+      />
+      <RejectModal
+        blog={rejectBlog}
+        isOpen={!!rejectBlog}
+        onClose={() => setRejectBlog(null)}
+        onConfirmReject={handleConfirmReject}
+      />
     </Layout>
   );
 }
