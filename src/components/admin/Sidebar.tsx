@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/components/auth/AuthContext';
 import {
   LayoutDashboard,
   PenTool,
@@ -12,7 +13,6 @@ import {
   Globe,
   Settings,
   Cpu,
-  ArrowUpRight,
   ExternalLink,
   Share2,
 } from 'lucide-react';
@@ -28,29 +28,36 @@ interface SidebarProps {
 
 export default function Sidebar({ counts = {} }: SidebarProps) {
   const pathname = usePathname();
+  const { user } = useAuth();
 
-  const navItems = [
-    { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { label: 'Create Content', href: '/create', icon: PenTool },
-    { label: 'Blogs', href: '/blogs', icon: FileText, count: counts.total },
-    { label: 'Drafts', href: '/drafts', icon: FileEdit, count: counts.drafts },
+  const isAdmin = user?.role === 'Admin';
+
+  const allNavItems = [
+    { label: 'Dashboard', href: '/', icon: LayoutDashboard, role: 'all' },
+    { label: 'Create Content', href: '/create', icon: PenTool, role: 'all' },
+    { label: 'Blogs Repository', href: '/blogs', icon: FileText, count: counts.total, role: 'all' },
+    { label: 'Drafts Queue', href: '/drafts', icon: FileEdit, count: counts.drafts, role: 'all' },
     {
       label: 'Pending Approval',
       href: '/pending',
       icon: Clock,
       count: counts.pending,
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+      role: 'admin',
     },
     {
-      label: 'Published',
+      label: 'Published Hub',
       href: '/published',
       icon: Globe,
       count: counts.published,
       badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+      role: 'admin',
     },
-    { label: 'Domain Management', href: '/domains', icon: Share2 },
-    { label: 'Settings', href: '/settings', icon: Settings },
+    { label: 'Domain Management', href: '/domains', icon: Share2, role: 'admin' },
+    { label: 'Settings', href: '/settings', icon: Settings, role: 'admin' },
   ];
+
+  const visibleNavItems = allNavItems.filter((item) => item.role === 'all' || (item.role === 'admin' && isAdmin));
 
   return (
     <aside className="w-72 shrink-0 border-r border-white/10 bg-slate-950 flex flex-col justify-between min-h-screen p-5">
@@ -63,11 +70,11 @@ export default function Sidebar({ counts = {} }: SidebarProps) {
             </div>
             <div>
               <h1 className="text-lg font-bold text-white tracking-tight">Content Engine</h1>
-              <p className="text-xs text-indigo-300/80 font-mono">content.hutechsolutions.ai</p>
+              <p className="text-xs text-indigo-300/80 font-mono">Multi-Tenant CMS Engine</p>
             </div>
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300 w-full justify-center">
-            Site 1 • Internal CMS
+            {user?.role === 'Admin' ? 'Admin / Editor Mode' : 'Writer Studio Mode'}
           </div>
         </div>
 
@@ -75,7 +82,7 @@ export default function Sidebar({ counts = {} }: SidebarProps) {
 
         {/* Navigation Links */}
         <nav className="space-y-1">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
 
@@ -118,7 +125,7 @@ export default function Sidebar({ counts = {} }: SidebarProps) {
             rel="noreferrer"
             className="flex items-center justify-between text-xs font-semibold text-indigo-300 hover:text-indigo-200 transition"
           >
-            <span>hutechsolutions.ai</span>
+            <span>Public Tenant Portal</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>

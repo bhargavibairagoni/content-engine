@@ -74,19 +74,22 @@ export function publishBlogById(
   const index = blogs.findIndex((b) => b.id === id);
   if (index === -1) return null;
 
-  const domainToUse =
+  let domainToUse =
     options?.publishedDomain ||
     options?.selectedDomain ||
     options?.targetDomain ||
     blogs[index].selectedDomain ||
     blogs[index].targetDomain ||
-    'hutechsolutions.ai';
+    'https://hutechlabs.com/';
+
+  if (!domainToUse.startsWith('http://') && !domainToUse.startsWith('https://')) {
+    domainToUse = `https://${domainToUse}`;
+  }
 
   const pathToUse = options?.publishPath || blogs[index].publishPath || '/blog';
   const slugToUse = options?.slug || blogs[index].slug;
-  const fullUrl =
-    options?.publishedUrl ||
-    `https://${domainToUse}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+  const cleanDomain = domainToUse.endsWith('/') ? domainToUse.slice(0, -1) : domainToUse;
+  const fullUrl = options?.publishedUrl || `${cleanDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
 
   blogs[index].status = 'published';
   blogs[index].publishedAt = new Date().toISOString().split('T')[0];
@@ -121,9 +124,13 @@ export function createBlog(data: Partial<BlogPost>): BlogPost | null {
     const nextId = `blog-${Date.now()}`;
     const title = data.title || 'Untitled Article';
     const slug = data.slug ? slugify(data.slug) : slugify(title);
-    const domain = data.selectedDomain || data.publishedDomain || data.targetDomain || 'hutechsolutions.ai';
+    let domain = data.selectedDomain || data.publishedDomain || data.targetDomain || 'https://hutechlabs.com/';
+    if (!domain.startsWith('http://') && !domain.startsWith('https://')) {
+      domain = `https://${domain}`;
+    }
     const pathPrefix = data.publishPath || '/blog';
-    const genUrl = data.generatedUrl || `https://${domain}${pathPrefix}/${slug}`;
+    const cleanDomain = domain.endsWith('/') ? domain.slice(0, -1) : domain;
+    const genUrl = data.generatedUrl || `${cleanDomain}${pathPrefix}/${slug}`;
 
     const newBlog: BlogPost = {
       id: nextId,
@@ -170,17 +177,22 @@ export function updateBlog(id: string, data: Partial<BlogPost>): BlogPost | null
   if (index === -1) return null;
 
   const current = blogs[index];
-  const domainToUse =
+  let domainToUse =
     data.selectedDomain ||
     data.publishedDomain ||
     data.targetDomain ||
     current.selectedDomain ||
     current.publishedDomain ||
-    'hutechsolutions.ai';
+    'https://hutechlabs.com/';
+
+  if (!domainToUse.startsWith('http://') && !domainToUse.startsWith('https://')) {
+    domainToUse = `https://${domainToUse}`;
+  }
 
   const pathToUse = data.publishPath || current.publishPath || '/blog';
   const slugToUse = data.slug ? slugify(data.slug) : current.slug;
-  const genUrl = `https://${domainToUse}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+  const cleanDomain = domainToUse.endsWith('/') ? domainToUse.slice(0, -1) : domainToUse;
+  const genUrl = `${cleanDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
 
   const updated: BlogPost = {
     ...current,

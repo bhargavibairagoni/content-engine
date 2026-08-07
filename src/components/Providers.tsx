@@ -2,12 +2,12 @@
 
 import React, { ReactNode } from 'react';
 import { ToastProvider } from './ui/Toast';
-import { UserRoleProvider } from './admin/UserRoleContext';
+import { AuthProvider } from './auth/AuthContext';
 
 export default function Providers({ children }: { children: ReactNode }) {
   return (
-    <ToastProvider>
-      <UserRoleProvider>{children}</UserRoleProvider>
-    </ToastProvider>
+    <AuthProvider>
+      <ToastProvider>{children}</ToastProvider>
+    </AuthProvider>
   );
 }

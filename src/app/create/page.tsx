@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Layout from '@/components/Layout';
 import BlogPreviewModal from '@/components/admin/BlogPreviewModal';
 import { useToast } from '@/components/ui/Toast';
-import { useUserRole } from '@/components/admin/UserRoleContext';
+import { useAuth } from '@/components/auth/AuthContext';
 import { slugify } from '@/lib/slugify';
 import type { BlogPost } from '@/lib/blogs';
 import { Save, Send, Eye, Globe, Link2, Sparkles, Image, ArrowLeft, ExternalLink } from 'lucide-react';
@@ -16,7 +16,8 @@ const PATH_OPTIONS = ['/blog', '/news', '/resources', '/custom'];
 export default function CreateContentPage() {
   const router = useRouter();
   const { showToast } = useToast();
-  const { currentUser } = useUserRole();
+  const { user } = useAuth();
+  const currentUser = user || { name: 'Sarah Jenkins', role: 'Writer', email: 'writer@contentengine.com', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', title: 'Senior Tech Writer' };
 
   const [domains, setDomains] = useState<string[]>([
     'hutechsolutions.ai',

@@ -6,7 +6,7 @@ import StatusBadge from '@/components/admin/StatusBadge';
 import BlogPreviewModal from '@/components/admin/BlogPreviewModal';
 import RejectModal from '@/components/admin/RejectModal';
 import { useToast } from '@/components/ui/Toast';
-import { useUserRole } from '@/components/admin/UserRoleContext';
+import { useAuth } from '@/components/auth/AuthContext';
 import type { BlogPost } from '@/lib/blogs';
 import {
   Clock,
@@ -31,7 +31,8 @@ export default function PendingApprovalPage() {
   const [reviewBlog, setReviewBlog] = useState<BlogPost | null>(null);
 
   const { showToast } = useToast();
-  const { currentUser } = useUserRole();
+  const { user } = useAuth();
+  const currentUser = user || { name: 'Alex Rivera', role: 'Admin', email: 'admin@contentengine.com' };
 
   const fetchBlogs = async () => {
     try {

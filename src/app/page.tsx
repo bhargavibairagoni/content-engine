@@ -8,7 +8,7 @@ import BlogPreviewModal from '@/components/admin/BlogPreviewModal';
 import PublishModal from '@/components/admin/PublishModal';
 import RejectModal from '@/components/admin/RejectModal';
 import { useToast } from '@/components/ui/Toast';
-import { useUserRole } from '@/components/admin/UserRoleContext';
+import { useAuth } from '@/components/auth/AuthContext';
 import type { BlogPost } from '@/lib/blogs';
 import {
   FileText,
@@ -38,7 +38,8 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('');
 
   const { showToast } = useToast();
-  const { currentUser } = useUserRole();
+  const { user } = useAuth();
+  const currentUser = user || { name: 'User', role: 'Writer', email: 'writer@contentengine.com' };
 
   const fetchBlogs = async () => {
     try {
@@ -327,7 +328,7 @@ export default function DashboardPage() {
                         </Link>
 
                         {/* Admin Approval Actions */}
-                        {blog.status === 'pending_approval' && currentUser.roleType === 'admin' && (
+                        {blog.status === 'pending_approval' && currentUser.role === 'Admin' && (
                           <>
                             <button
                               onClick={() => handleApprove(blog.id, blog.title)}

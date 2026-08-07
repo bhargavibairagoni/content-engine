@@ -14,20 +14,24 @@ interface PublishModalProps {
 
 const DEFAULT_PATH_OPTIONS = ['/blog', '/news', '/resources', '/custom'];
 
+const FALLBACK_DOMAINS = [
+  'https://hutechlabs.com/',
+  'https://jhumjhumfoods.com/',
+  'https://sahajhr.in/',
+  'https://koraputcoffees.in/',
+  'https://company1.ai/',
+  'https://company.com/',
+  'https://company2.com/',
+];
+
 export default function PublishModal({
   blog,
   isOpen,
   onClose,
   onConfirmPublish,
 }: PublishModalProps) {
-  const [domainOptions, setDomainOptions] = useState<string[]>([
-    'hutechsolutions.ai',
-    'sahajhr.in',
-    'company3.com',
-    'company1.ai',
-    'company2.com',
-  ]);
-  const [domain, setDomain] = useState('hutechsolutions.ai');
+  const [domainOptions, setDomainOptions] = useState<string[]>(FALLBACK_DOMAINS);
+  const [domain, setDomain] = useState('https://hutechlabs.com/');
   const [pathSelection, setPathSelection] = useState('/blog');
   const [customPath, setCustomPath] = useState('/insights');
   const [slug, setSlug] = useState('');
@@ -55,7 +59,7 @@ export default function PublishModal({
 
   useEffect(() => {
     if (blog) {
-      setDomain(blog.publishedDomain || blog.targetDomain || domainOptions[0] || 'hutechsolutions.ai');
+      setDomain(blog.publishedDomain || blog.selectedDomain || blog.targetDomain || domainOptions[0] || FALLBACK_DOMAINS[0]);
       setPathSelection(blog.publishPath || DEFAULT_PATH_OPTIONS[0]);
       setSlug(blog.slug);
     }
@@ -64,7 +68,9 @@ export default function PublishModal({
   if (!isOpen || !blog) return null;
 
   const activePath = pathSelection === '/custom' ? customPath : pathSelection;
-  const fullUrl = `https://${domain}${activePath.startsWith('/') ? '' : '/'}${activePath}/${slug}`;
+  const cleanDomain = domain.endsWith('/') ? domain.slice(0, -1) : domain;
+  const cleanPath = activePath.startsWith('/') ? activePath : `/${activePath}`;
+  const fullUrl = `${cleanDomain}${cleanPath}/${slug}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,7 +111,7 @@ export default function PublishModal({
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-white">Publish Wizard & Target Routing</h2>
-                <p className="text-xs text-slate-400">Configure target domain, path, slug, and preview before publishing.</p>
+                <p className="text-xs text-slate-400">Select target domain, configure URL path, and preview before publishing.</p>
               </div>
             </div>
             <button
@@ -130,23 +136,23 @@ export default function PublishModal({
             <div className="space-y-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
                 <Globe className="h-3.5 w-3.5 text-indigo-400" />
-                1. Domain Selector (Choose Target Customer Website)
+                1. Domain Selector (Loaded Dynamically from Domains Page)
               </label>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2 max-h-44 overflow-y-auto pr-1">
                 {domainOptions.map((d) => {
                   const isSelected = domain === d;
                   return (
                     <div
                       key={d}
                       onClick={() => setDomain(d)}
-                      className={`cursor-pointer rounded-2xl border p-3.5 text-xs font-mono transition flex items-center justify-between ${
+                      className={`cursor-pointer rounded-2xl border p-3 text-xs font-mono transition flex items-center justify-between ${
                         isSelected
                           ? 'border-indigo-500 bg-indigo-600/20 text-white font-bold shadow-md shadow-indigo-600/20'
                           : 'border-white/10 bg-slate-950 text-slate-400 hover:bg-slate-900 hover:text-slate-200'
                       }`}
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <span className={`h-2.5 w-2.5 rounded-full ${isSelected ? 'bg-indigo-400' : 'bg-slate-700'}`} />
+                        <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${isSelected ? 'bg-indigo-400' : 'bg-slate-700'}`} />
                         <span className="truncate">{d}</span>
                       </div>
                       {isSelected && <CheckCircle2 className="h-4 w-4 text-indigo-400 shrink-0" />}
@@ -186,7 +192,7 @@ export default function PublishModal({
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm font-mono text-emerald-400 outline-none focus:border-indigo-500"
-                  placeholder="e.g. ai-in-healthcare"
+                  placeholder="e.g. payroll-automation"
                 />
               </div>
             </div>

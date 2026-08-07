@@ -11,11 +11,13 @@ export interface TargetDomain {
 const domainsFilePath = path.join(process.cwd(), 'src', 'data', 'domains.json');
 
 const INITIAL_DOMAINS: TargetDomain[] = [
-  { id: 'dom-1', domain: 'hutechsolutions.ai', status: 'active', isDefault: true },
-  { id: 'dom-2', domain: 'sahajhr.in', status: 'active' },
-  { id: 'dom-3', domain: 'company3.com', status: 'active' },
-  { id: 'dom-4', domain: 'company1.ai', status: 'active' },
-  { id: 'dom-5', domain: 'company2.com', status: 'active' },
+  { id: 'dom-1', domain: 'https://hutechlabs.com/', status: 'active', isDefault: true },
+  { id: 'dom-2', domain: 'https://jhumjhumfoods.com/', status: 'active' },
+  { id: 'dom-3', domain: 'https://sahajhr.in/', status: 'active' },
+  { id: 'dom-4', domain: 'https://koraputcoffees.in/', status: 'active' },
+  { id: 'dom-5', domain: 'https://company1.ai/', status: 'active' },
+  { id: 'dom-6', domain: 'https://company.com/', status: 'active' },
+  { id: 'dom-7', domain: 'https://company2.com/', status: 'active' },
 ];
 
 export function getAllDomains(): TargetDomain[] {
@@ -34,10 +36,15 @@ export function getAllDomains(): TargetDomain[] {
 export function addDomain(domainName: string): TargetDomain | null {
   try {
     const domains = getAllDomains();
-    const cleanDomain = domainName.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    let cleanDomain = domainName.trim();
+    if (!cleanDomain.startsWith('http://') && !cleanDomain.startsWith('https://')) {
+      cleanDomain = `https://${cleanDomain}`;
+    }
+    if (!cleanDomain.endsWith('/')) {
+      cleanDomain = `${cleanDomain}/`;
+    }
     
-    if (!cleanDomain) return null;
-    if (domains.some((d) => d.domain === cleanDomain)) return null;
+    if (domains.some((d) => d.domain.toLowerCase() === cleanDomain.toLowerCase())) return null;
 
     const newDom: TargetDomain = {
       id: `dom-${Date.now()}`,

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { useUserRole } from './UserRoleContext';
-import { Search, UserCheck, ShieldCheck, PenTool } from 'lucide-react';
+import { useAuth } from '@/components/auth/AuthContext';
+import { Search, LogOut, ShieldCheck, PenTool } from 'lucide-react';
 
 interface TopHeaderProps {
   title: string;
@@ -17,7 +17,11 @@ export default function TopHeader({
   onSearchChange,
   searchValue = '',
 }: TopHeaderProps) {
-  const { currentUser, setRoleType } = useUserRole();
+  const { user, logout } = useAuth();
+
+  if (!user) return null;
+
+  const isAdmin = user.role === 'Admin';
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/80 backdrop-blur-md px-8 py-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -40,44 +44,40 @@ export default function TopHeader({
           </div>
         )}
 
-        {/* Dummy User Role Switcher for Demo */}
-        <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/90 p-1.5 shadow-inner">
-          <button
-            onClick={() => setRoleType('writer')}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-              currentUser.roleType === 'writer'
-                ? 'bg-indigo-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <PenTool className="h-3.5 w-3.5" />
-            Writer Mode
-          </button>
-          <button
-            onClick={() => setRoleType('admin')}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-              currentUser.roleType === 'admin'
-                ? 'bg-amber-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Admin Mode
-          </button>
-        </div>
-
-        {/* User Persona Profile */}
-        <div className="flex items-center gap-3 pl-2 border-l border-white/10">
+        {/* Authenticated User Persona Card */}
+        <div className="flex items-center gap-3 bg-slate-900/90 border border-white/10 rounded-2xl px-3.5 py-2">
           <img
-            src={currentUser.avatar}
-            alt={currentUser.name}
+            src={user.avatar}
+            alt={user.name}
             className="h-9 w-9 rounded-full object-cover border border-white/20"
           />
-          <div className="hidden lg:block text-left">
-            <p className="text-xs font-bold text-white leading-tight">{currentUser.name}</p>
-            <p className="text-[11px] text-slate-400 leading-tight">{currentUser.role}</p>
+          <div className="text-left">
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-bold text-white leading-tight">{user.name}</p>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                  isAdmin
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                }`}
+              >
+                {isAdmin ? <ShieldCheck className="h-3 w-3" /> : <PenTool className="h-3 w-3" />}
+                {user.role}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-tight mt-0.5">{user.email}</p>
           </div>
         </div>
+
+        {/* Logout Button */}
+        <button
+          onClick={logout}
+          title="Sign Out"
+          className="flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2.5 text-xs font-semibold text-rose-300 transition"
+        >
+          <LogOut className="h-4 w-4" />
+          <span className="hidden sm:inline">Sign Out</span>
+        </button>
       </div>
     </header>
   );
