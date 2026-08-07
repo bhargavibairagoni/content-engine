@@ -1,20 +1,33 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Layout from '@/components/Layout';
 import BlogPreviewModal from '@/components/admin/BlogPreviewModal';
 import { useToast } from '@/components/ui/Toast';
 import { useUserRole } from '@/components/admin/UserRoleContext';
-import type { BlogPost } from '@/lib/blogs';
 import { slugify } from '@/lib/slugify';
-import { Save, Send, Eye, Rocket, Sparkles, Image, ArrowLeft } from 'lucide-react';
+import type { BlogPost } from '@/lib/blogs';
+import { Save, Send, Eye, Globe, Link2, Sparkles, Image, ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
+
+const PATH_OPTIONS = ['/blog', '/news', '/resources', '/custom'];
 
 export default function CreateContentPage() {
   const router = useRouter();
   const { showToast } = useToast();
   const { currentUser } = useUserRole();
+
+  const [domains, setDomains] = useState<string[]>([
+    'hutechsolutions.ai',
+    'sahajhr.in',
+    'company3.com',
+    'company1.ai',
+    'company2.com',
+  ]);
+  const [selectedDomain, setSelectedDomain] = useState('hutechsolutions.ai');
+  const [pathSelection, setPathSelection] = useState('/blog');
+  const [customPath, setCustomPath] = useState('/insights');
 
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
@@ -28,6 +41,24 @@ export default function CreateContentPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
 
+  useEffect(() => {
+    async function loadDomains() {
+      try {
+        const res = await fetch('/api/domains');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setDomains(data.map((d: { domain: string }) => d.domain));
+            setSelectedDomain(data[0].domain);
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    loadDomains();
+  }, []);
+
   const handleTitleChange = (val: string) => {
     setTitle(val);
     if (!slug || slug === slugify(title)) {
@@ -35,7 +66,10 @@ export default function CreateContentPage() {
     }
   };
 
-  const getBlogObject = (status: BlogPost['status']): Partial<BlogPost> => ({
+  const activePath = pathSelection === '/custom' ? customPath : pathSelection;
+  const generatedUrl = `https://${selectedDomain}${activePath.startsWith('/') ? '' : '/'}${activePath}/${slug || slugify(title)}`;
+
+  const getBlogPayload = (status: BlogPost['status']): Partial<BlogPost> => ({
     title,
     slug: slug || slugify(title),
     category,
@@ -44,13 +78,19 @@ export default function CreateContentPage() {
     content: contentBody,
     thumbnail,
     status,
+    selectedDomain,
+    targetDomain: selectedDomain,
+    publishedDomain: selectedDomain,
+    publishPath: activePath,
+    generatedUrl,
+    publishedUrl: generatedUrl,
+    submittedBy: currentUser.name,
+    submittedDate: new Date().toISOString(),
     author: {
       name: currentUser.name,
       role: currentUser.role,
       avatar: currentUser.avatar,
     },
-    targetDomain: 'hutechsolutions.ai',
-    publishPath: '/blog',
   });
 
   const handleSaveDraft = async () => {
@@ -63,7 +103,7 @@ export default function CreateContentPage() {
       const res = await fetch('/api/blogs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(getBlogObject('draft')),
+        body: JSON.stringify(getBlogPayload('draft')),
       });
       if (res.ok) {
         showToast('Article saved as draft!', 'success');
@@ -88,10 +128,10 @@ export default function CreateContentPage() {
       const res = await fetch('/api/blogs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(getBlogObject('pending_approval')),
+        body: JSON.stringify(getBlogPayload('pending_approval')),
       });
       if (res.ok) {
-        showToast('Submitted article for Admin approval!', 'success');
+        showToast(`Submitted "${title}" for Admin approval! Target: ${selectedDomain}`, 'success');
         router.push('/pending');
       } else {
         showToast('Failed to submit for approval', 'error');
@@ -113,6 +153,11 @@ export default function CreateContentPage() {
     content: contentBody || '<p>Article HTML content will appear here.</p>',
     thumbnail,
     status: 'draft',
+    selectedDomain,
+    targetDomain: selectedDomain,
+    publishedDomain: selectedDomain,
+    publishPath: activePath,
+    generatedUrl,
     author: {
       name: currentUser.name,
       role: currentUser.role,
@@ -123,10 +168,10 @@ export default function CreateContentPage() {
 
   return (
     <Layout
-      title="Create New Content"
-      description="Draft, preview, and submit new AI articles for editorial approval."
+      title="Writer Content Creation Studio"
+      description="Draft, configure destination target domain, preview, and submit stories for Admin approval."
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <Link
           href="/blogs"
           className="inline-flex items-center gap-2 text-sm font-semibold text-slate-400 hover:text-white transition"
@@ -134,7 +179,7 @@ export default function CreateContentPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to all articles
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setPreviewOpen(true)}
             className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-900 hover:bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-200 transition"
@@ -162,7 +207,7 @@ export default function CreateContentPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        {/* Editor Form */}
+        {/* Main Editor Form */}
         <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-8 shadow-2xl space-y-6 backdrop-blur">
           <div className="space-y-4">
             <div>
@@ -221,19 +266,84 @@ export default function CreateContentPage() {
                 rows={12}
                 value={contentBody}
                 onChange={(e) => setContentBody(e.target.value)}
-                placeholder="<h2>Introduction</h2><p>Write your article content here using HTML tags like <h2>, <p>, <ul>...</p>"
+                placeholder="<h2>Introduction</h2><p>Write your article content here using HTML tags...</p>"
                 className="w-full mt-2 rounded-2xl border border-white/10 bg-slate-950 p-4 text-sm font-mono text-slate-200 outline-none focus:border-indigo-500 transition placeholder:text-slate-500"
               />
             </div>
           </div>
         </div>
 
-        {/* Configuration Sidebar */}
+        {/* Destination Target Configuration Panel */}
         <div className="space-y-6">
           <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl space-y-5 backdrop-blur">
-            <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-              <Image className="h-5 w-5 text-indigo-400" />
-              Featured Cover Image
+            <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm border-b border-white/10 pb-3">
+              <Globe className="h-4 w-4" />
+              Target Customer Destination Setup
+            </div>
+
+            {/* 1. Domain Selector */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Target Domain (Loaded from Domains Page)
+              </label>
+              <select
+                value={selectedDomain}
+                onChange={(e) => setSelectedDomain(e.target.value)}
+                className="w-full rounded-2xl border border-white/10 bg-slate-950 p-3.5 text-sm font-mono text-white outline-none focus:border-indigo-500 transition"
+              >
+                {domains.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 2. Publish Path */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Publish Path Dropdown
+              </label>
+              <select
+                value={pathSelection}
+                onChange={(e) => setPathSelection(e.target.value)}
+                className="w-full rounded-2xl border border-white/10 bg-slate-950 p-3.5 text-sm font-mono text-white outline-none focus:border-indigo-500 transition"
+              >
+                {PATH_OPTIONS.map((p) => (
+                  <option key={p} value={p}>
+                    {p === '/custom' ? 'Custom Path...' : p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {pathSelection === '/custom' && (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">Custom Path Prefix</label>
+                <input
+                  type="text"
+                  value={customPath}
+                  onChange={(e) => setCustomPath(e.target.value)}
+                  placeholder="/insights or /tech"
+                  className="w-full rounded-2xl border border-white/10 bg-slate-950 p-3 text-xs text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+            )}
+
+            {/* Live Final URL Preview */}
+            <div className="rounded-2xl border border-white/10 bg-slate-950 p-4 space-y-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Automatic URL Preview</span>
+              <div className="flex items-center justify-between gap-2 bg-slate-900/90 rounded-xl px-3.5 py-2.5 border border-white/5">
+                <span className="text-xs font-mono text-emerald-400 truncate">{generatedUrl}</span>
+                <ExternalLink className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl space-y-5 backdrop-blur">
+            <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
+              <Image className="h-4 w-4 text-indigo-400" />
+              Cover Image & Reading Time
             </h3>
 
             <div className="space-y-3">
@@ -244,7 +354,7 @@ export default function CreateContentPage() {
                 placeholder="Image URL..."
                 className="w-full rounded-2xl border border-white/10 bg-slate-950 p-3 text-xs text-white outline-none focus:border-indigo-500"
               />
-              <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950 h-44">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950 h-36">
                 <img src={thumbnail} alt="Cover Preview" className="h-full w-full object-cover" />
               </div>
             </div>
@@ -256,21 +366,9 @@ export default function CreateContentPage() {
                 value={readTime}
                 onChange={(e) => setReadTime(e.target.value)}
                 placeholder="5 min read"
-                className="w-full rounded-2xl border border-white/10 bg-slate-950 p-3 text-sm text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-2xl border border-white/10 bg-slate-950 p-3 text-xs text-white outline-none focus:border-indigo-500"
               />
             </div>
-          </div>
-
-          <div className="rounded-[28px] border border-indigo-500/20 bg-indigo-500/5 p-6 space-y-3">
-            <div className="flex items-center gap-2 text-indigo-300 font-bold text-sm">
-              <Sparkles className="h-4 w-4" />
-              Writer Publishing Checklist
-            </div>
-            <ul className="text-xs text-slate-300 space-y-2">
-              <li className="flex items-center gap-2">✓ Auto-generated clean URL slug</li>
-              <li className="flex items-center gap-2">✓ Category assigned for Tenant filtering</li>
-              <li className="flex items-center gap-2">✓ Live preview matches production layout</li>
-            </ul>
           </div>
         </div>
       </div>

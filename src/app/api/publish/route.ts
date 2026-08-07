@@ -15,18 +15,24 @@ async function reconcileTenantPublishedBlogs() {
 
 export async function POST(request: Request) {
   try {
-    const { id, targetDomain, publishPath, slug } = await request.json();
+    const { id, publishedDomain, targetDomain, publishPath, slug } = await request.json();
     if (!id) {
       return NextResponse.json({ error: 'Blog ID is required' }, { status: 400 });
     }
 
-    const blog = publishBlogById(id, { targetDomain, publishPath, slug });
+    const domainToUse = publishedDomain || targetDomain || 'hutechsolutions.ai';
+    const blog = publishBlogById(id, {
+      publishedDomain: domainToUse,
+      targetDomain: domainToUse,
+      publishPath: publishPath || '/blog',
+      slug,
+    });
 
     if (!blog) {
       return NextResponse.json({ error: 'Blog not found' }, { status: 404 });
     }
 
-    // Push published post directly to Tenant Website webhook (Port 3002 or 3000)
+    // Push published post directly to Tenant Website webhook
     try {
       await fetch(TENANT_SINGLE_ENDPOINT, {
         method: 'POST',
@@ -43,12 +49,11 @@ export async function POST(request: Request) {
       console.warn('Tenant bulk sync failed after publish:', reconcileErr);
     }
 
-    const finalUrl = `https://${blog.targetDomain || 'hutechsolutions.ai'}${blog.publishPath || '/blog'}/${blog.slug}`;
-
     return NextResponse.json({
-      message: `Blog "${blog.title}" published successfully to ${finalUrl}!`,
+      message: `Blog "${blog.title}" published successfully to ${blog.publishedUrl}!`,
       blog,
-      publishedUrl: finalUrl,
+      publishedDomain: blog.publishedDomain,
+      publishedUrl: blog.publishedUrl,
     });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to publish' }, { status: 500 });

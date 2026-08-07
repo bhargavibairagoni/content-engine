@@ -14,6 +14,7 @@ import {
   Cpu,
   ArrowUpRight,
   ExternalLink,
+  Share2,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -47,6 +48,7 @@ export default function Sidebar({ counts = {} }: SidebarProps) {
       count: counts.published,
       badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
     },
+    { label: 'Domain Management', href: '/domains', icon: Share2 },
     { label: 'Settings', href: '/settings', icon: Settings },
   ];
 

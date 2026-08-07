@@ -22,8 +22,14 @@ export interface BlogPost {
   thumbnail: string;
   status: BlogStatus;
   adminComment?: string;
+  selectedDomain?: string;
+  publishedDomain?: string;
   targetDomain?: string;
   publishPath?: string;
+  generatedUrl?: string;
+  publishedUrl?: string;
+  submittedBy?: string;
+  submittedDate?: string;
   updatedAt?: string;
 }
 
@@ -55,19 +61,43 @@ function saveBlogs(blogs: BlogPost[]): boolean {
 
 export function publishBlogById(
   id: string,
-  options?: { targetDomain?: string; publishPath?: string; slug?: string }
+  options?: {
+    publishedDomain?: string;
+    selectedDomain?: string;
+    targetDomain?: string;
+    publishPath?: string;
+    slug?: string;
+    publishedUrl?: string;
+  }
 ): BlogPost | null {
   const blogs = getAllBlogs();
   const index = blogs.findIndex((b) => b.id === id);
   if (index === -1) return null;
 
+  const domainToUse =
+    options?.publishedDomain ||
+    options?.selectedDomain ||
+    options?.targetDomain ||
+    blogs[index].selectedDomain ||
+    blogs[index].targetDomain ||
+    'hutechsolutions.ai';
+
+  const pathToUse = options?.publishPath || blogs[index].publishPath || '/blog';
+  const slugToUse = options?.slug || blogs[index].slug;
+  const fullUrl =
+    options?.publishedUrl ||
+    `https://${domainToUse}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+
   blogs[index].status = 'published';
   blogs[index].publishedAt = new Date().toISOString().split('T')[0];
   blogs[index].updatedAt = new Date().toISOString();
-  
-  if (options?.targetDomain) blogs[index].targetDomain = options.targetDomain;
-  if (options?.publishPath) blogs[index].publishPath = options.publishPath;
-  if (options?.slug) blogs[index].slug = options.slug;
+  blogs[index].targetDomain = domainToUse;
+  blogs[index].selectedDomain = domainToUse;
+  blogs[index].publishedDomain = domainToUse;
+  blogs[index].publishPath = pathToUse;
+  blogs[index].slug = slugToUse;
+  blogs[index].generatedUrl = fullUrl;
+  blogs[index].publishedUrl = fullUrl;
 
   if (saveBlogs(blogs)) {
     return blogs[index];
@@ -91,6 +121,9 @@ export function createBlog(data: Partial<BlogPost>): BlogPost | null {
     const nextId = `blog-${Date.now()}`;
     const title = data.title || 'Untitled Article';
     const slug = data.slug ? slugify(data.slug) : slugify(title);
+    const domain = data.selectedDomain || data.publishedDomain || data.targetDomain || 'hutechsolutions.ai';
+    const pathPrefix = data.publishPath || '/blog';
+    const genUrl = data.generatedUrl || `https://${domain}${pathPrefix}/${slug}`;
 
     const newBlog: BlogPost = {
       id: nextId,
@@ -105,8 +138,14 @@ export function createBlog(data: Partial<BlogPost>): BlogPost | null {
       thumbnail: data.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200',
       status: (data.status as BlogStatus) || 'draft',
       adminComment: data.adminComment || '',
-      targetDomain: data.targetDomain || 'hutechsolutions.ai',
-      publishPath: data.publishPath || '/blog',
+      selectedDomain: domain,
+      targetDomain: domain,
+      publishedDomain: domain,
+      publishPath: pathPrefix,
+      generatedUrl: genUrl,
+      publishedUrl: genUrl,
+      submittedBy: data.submittedBy || data.author?.name || 'Sarah Jenkins',
+      submittedDate: data.submittedDate || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
@@ -131,10 +170,30 @@ export function updateBlog(id: string, data: Partial<BlogPost>): BlogPost | null
   if (index === -1) return null;
 
   const current = blogs[index];
+  const domainToUse =
+    data.selectedDomain ||
+    data.publishedDomain ||
+    data.targetDomain ||
+    current.selectedDomain ||
+    current.publishedDomain ||
+    'hutechsolutions.ai';
+
+  const pathToUse = data.publishPath || current.publishPath || '/blog';
+  const slugToUse = data.slug ? slugify(data.slug) : current.slug;
+  const genUrl = `https://${domainToUse}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+
   const updated: BlogPost = {
     ...current,
     ...data,
-    slug: data.slug ? slugify(data.slug) : current.slug,
+    slug: slugToUse,
+    selectedDomain: domainToUse,
+    targetDomain: domainToUse,
+    publishedDomain: domainToUse,
+    publishPath: pathToUse,
+    generatedUrl: genUrl,
+    publishedUrl: genUrl,
+    submittedBy: data.submittedBy || current.submittedBy || current.author.name,
+    submittedDate: data.status === 'pending_approval' ? new Date().toISOString() : (current.submittedDate || new Date().toISOString()),
     updatedAt: new Date().toISOString(),
   };
 
@@ -145,7 +204,11 @@ export function updateBlog(id: string, data: Partial<BlogPost>): BlogPost | null
   return null;
 }
 
-export function updateBlogStatus(id: string, status: BlogStatus, adminComment?: string): BlogPost | null {
+export function updateBlogStatus(
+  id: string,
+  status: BlogStatus,
+  adminComment?: string
+): BlogPost | null {
   const blogs = getAllBlogs();
   const index = blogs.findIndex((b) => b.id === id);
   if (index === -1) return null;
@@ -176,6 +239,7 @@ export function duplicateBlog(id: string): BlogPost | null {
     readTime: blog.readTime,
     thumbnail: blog.thumbnail,
     status: 'draft',
+    selectedDomain: blog.selectedDomain,
     targetDomain: blog.targetDomain,
     publishPath: blog.publishPath,
   };

@@ -9,7 +9,7 @@ import PublishModal from '@/components/admin/PublishModal';
 import RejectModal from '@/components/admin/RejectModal';
 import { useToast } from '@/components/ui/Toast';
 import { useUserRole } from '@/components/admin/UserRoleContext';
-import type { BlogPost, BlogStatus } from '@/lib/blogs';
+import type { BlogPost } from '@/lib/blogs';
 import {
   Plus,
   Eye,
@@ -18,7 +18,6 @@ import {
   Trash2,
   Rocket,
   Search,
-  Filter,
   CheckCircle2,
   AlertCircle,
   Send,
@@ -56,25 +55,28 @@ export default function BlogsMasterPage() {
 
   const handlePublishSubmit = async ({
     id,
+    publishedDomain,
     targetDomain,
     publishPath,
     slug,
   }: {
     id: string;
+    publishedDomain: string;
     targetDomain: string;
     publishPath: string;
     slug: string;
   }) => {
     try {
+      const domainToUse = publishedDomain || targetDomain;
       const res = await fetch('/api/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, targetDomain, publishPath, slug }),
+        body: JSON.stringify({ id, publishedDomain: domainToUse, targetDomain: domainToUse, publishPath, slug }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        showToast(data.message || 'Published to tenant website!', 'success');
+        showToast(data.message || `Published to ${domainToUse}!`, 'success');
         await fetchBlogs();
       } else {
         showToast('Publishing failed', 'error');
@@ -84,15 +86,23 @@ export default function BlogsMasterPage() {
     }
   };
 
-  const handleApprove = async (id: string, title: string) => {
+  const handleApprove = async (blog: BlogPost) => {
     try {
-      const res = await fetch('/api/approve', {
+      const domainToUse = blog.selectedDomain || blog.targetDomain || 'hutechsolutions.ai';
+      const res = await fetch('/api/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({
+          id: blog.id,
+          publishedDomain: domainToUse,
+          targetDomain: domainToUse,
+          publishPath: blog.publishPath || '/blog',
+          slug: blog.slug,
+        }),
       });
+
       if (res.ok) {
-        showToast(`Approved "${title}"!`, 'success');
+        showToast(`Approved & Published "${blog.title}" strictly to ${domainToUse}!`, 'success');
         await fetchBlogs();
       }
     } catch (err) {
@@ -108,7 +118,7 @@ export default function BlogsMasterPage() {
         body: JSON.stringify({ id, adminComment: comment }),
       });
       if (res.ok) {
-        showToast('Blog returned to author with comments.', 'info');
+        showToast('Blog returned to writer with feedback comments.', 'info');
         await fetchBlogs();
       }
     } catch (err) {
@@ -162,7 +172,7 @@ export default function BlogsMasterPage() {
   };
 
   const filteredBlogs = blogs.filter((b) => {
-    const matchesSearch = `${b.title} ${b.category} ${b.slug}`.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = `${b.title} ${b.category} ${b.slug} ${b.selectedDomain || ''}`.toLowerCase().includes(search.toLowerCase());
     const matchesTab =
       activeTab === 'all'
         ? true
@@ -240,7 +250,7 @@ export default function BlogsMasterPage() {
             <thead className="bg-slate-950/80 text-xs uppercase tracking-wider text-slate-400 border-b border-white/10">
               <tr>
                 <th className="px-6 py-4 font-semibold">Article & Excerpt</th>
-                <th className="px-6 py-4 font-semibold">Author</th>
+                <th className="px-6 py-4 font-semibold">Author & Time</th>
                 <th className="px-6 py-4 font-semibold">Status</th>
                 <th className="px-6 py-4 font-semibold">Target Domain</th>
                 <th className="px-6 py-4 font-semibold text-right">Actions</th>
@@ -260,112 +270,119 @@ export default function BlogsMasterPage() {
                   </td>
                 </tr>
               ) : (
-                filteredBlogs.map((blog) => (
-                  <tr key={blog.id} className="transition hover:bg-white/[0.03]">
-                    <td className="px-6 py-4 max-w-md">
-                      <div className="font-bold text-white text-base leading-snug">{blog.title}</div>
-                      <div className="text-xs text-slate-400 mt-1 line-clamp-1">{blog.excerpt}</div>
-                      <div className="text-[11px] font-mono text-indigo-300/80 mt-1">
-                        /{blog.slug}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-xs font-semibold text-white">{blog.author.name}</div>
-                      <div className="text-[11px] text-slate-400">{blog.readTime}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <StatusBadge status={blog.status} />
-                      {blog.status === 'rejected' && blog.adminComment && (
-                        <div className="mt-1.5 p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-[11px] text-rose-300">
-                          <strong>Admin Feedback:</strong> {blog.adminComment}
+                filteredBlogs.map((blog) => {
+                  const targetDomain = blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechsolutions.ai';
+
+                  return (
+                    <tr key={blog.id} className="transition hover:bg-white/[0.03]">
+                      <td className="px-6 py-4 max-w-md">
+                        <div className="font-bold text-white text-base leading-snug">{blog.title}</div>
+                        <div className="text-xs text-slate-400 mt-1 line-clamp-1">{blog.excerpt}</div>
+                        <div className="text-[11px] font-mono text-indigo-300/80 mt-1">
+                          /{blog.slug}
                         </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-xs font-mono text-slate-400">
-                      {blog.targetDomain || 'hutechsolutions.ai'}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {/* Preview */}
-                        <button
-                          onClick={() => setPreviewBlog(blog)}
-                          title="Preview Tenant View"
-                          className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-indigo-600/20 hover:text-indigo-300 transition"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-
-                        {/* Edit */}
-                        <Link
-                          href={`/blogs/${blog.id}/edit`}
-                          title="Edit Article"
-                          className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-white/10 hover:text-white transition"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Link>
-
-                        {/* Submit for Approval if draft/rejected */}
-                        {(blog.status === 'draft' || blog.status === 'rejected') && (
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-xs font-semibold text-white">{blog.author.name}</div>
+                        <div className="text-[11px] text-slate-400">{blog.readTime}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <StatusBadge status={blog.status} />
+                        {blog.status === 'rejected' && blog.adminComment && (
+                          <div className="mt-1.5 p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-[11px] text-rose-300">
+                            <strong>Admin Feedback:</strong> {blog.adminComment}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-xs font-mono text-emerald-400">
+                        {targetDomain}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {/* Live Preview */}
                           <button
-                            onClick={() => handleSubmitForApproval(blog.id, blog.title)}
-                            title="Submit for Approval"
-                            className="rounded-xl bg-amber-600/20 border border-amber-500/30 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-600/30 transition flex items-center gap-1"
+                            onClick={() => setPreviewBlog(blog)}
+                            title="Preview Tenant View"
+                            className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-indigo-600/20 hover:text-indigo-300 transition"
                           >
-                            <Send className="h-3.5 w-3.5" />
-                            Submit
+                            <Eye className="h-4 w-4" />
                           </button>
-                        )}
 
-                        {/* Admin Approval Actions */}
-                        {blog.status === 'pending_approval' && currentUser.roleType === 'admin' && (
-                          <>
-                            <button
-                              onClick={() => handleApprove(blog.id, blog.title)}
-                              className="rounded-xl bg-indigo-600/20 border border-indigo-500/30 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/30 transition"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => setRejectBlog(blog)}
-                              className="rounded-xl bg-rose-600/20 border border-rose-500/30 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-600/30 transition"
-                            >
-                              Reject
-                            </button>
-                          </>
-                        )}
+                          {/* Edit */}
+                          <Link
+                            href={`/blogs/${blog.id}/edit`}
+                            title="Edit Article"
+                            className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-white/10 hover:text-white transition"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Link>
 
-                        {/* Publish Launcher */}
-                        {(blog.status === 'approved' || blog.status === 'draft') && (
+                          {/* Writer Action: Submit for Approval if draft/rejected (NO Direct Publish) */}
+                          {(blog.status === 'draft' || blog.status === 'rejected') && (
+                            <button
+                              onClick={() => handleSubmitForApproval(blog.id, blog.title)}
+                              title="Submit for Approval"
+                              className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition flex items-center gap-1"
+                            >
+                              <Send className="h-3.5 w-3.5" />
+                              Submit for Approval
+                            </button>
+                          )}
+
+                          {/* Admin Approval & Publish Actions */}
+                          {currentUser.roleType === 'admin' && (
+                            <>
+                              {blog.status === 'pending_approval' && (
+                                <>
+                                  <button
+                                    onClick={() => handleApprove(blog)}
+                                    className="rounded-xl bg-indigo-600/20 border border-indigo-500/30 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/30 transition"
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    onClick={() => setRejectBlog(blog)}
+                                    className="rounded-xl bg-rose-600/20 border border-rose-500/30 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-600/30 transition"
+                                  >
+                                    Reject
+                                  </button>
+                                </>
+                              )}
+
+                              {(blog.status === 'approved' || blog.status === 'published') && (
+                                <button
+                                  onClick={() => setPublishBlog(blog)}
+                                  className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition flex items-center gap-1.5"
+                                >
+                                  <Rocket className="h-3.5 w-3.5" />
+                                  Publish Wizard
+                                </button>
+                              )}
+                            </>
+                          )}
+
+                          {/* Duplicate */}
                           <button
-                            onClick={() => setPublishBlog(blog)}
-                            className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition flex items-center gap-1.5"
+                            onClick={() => handleDuplicate(blog.id)}
+                            title="Duplicate Article"
+                            className="rounded-xl border border-white/10 p-2 text-slate-400 hover:bg-white/10 hover:text-slate-200 transition"
                           >
-                            <Rocket className="h-3.5 w-3.5" />
-                            Publish
+                            <Copy className="h-4 w-4" />
                           </button>
-                        )}
 
-                        {/* Duplicate */}
-                        <button
-                          onClick={() => handleDuplicate(blog.id)}
-                          title="Duplicate Article"
-                          className="rounded-xl border border-white/10 p-2 text-slate-400 hover:bg-white/10 hover:text-slate-200 transition"
-                        >
-                          <Copy className="h-4 w-4" />
-                        </button>
-
-                        {/* Delete */}
-                        <button
-                          onClick={() => handleDelete(blog.id, blog.title)}
-                          title="Delete Article"
-                          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 transition"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {/* Delete */}
+                          <button
+                            onClick={() => handleDelete(blog.id, blog.title)}
+                            title="Delete Article"
+                            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 transition"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
