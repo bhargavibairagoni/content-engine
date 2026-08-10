@@ -59,6 +59,18 @@ function saveBlogs(blogs: BlogPost[]): boolean {
   }
 }
 
+export function normalizeDomain(rawStr?: string | null): string {
+  if (!rawStr) return '';
+  let cleaned = rawStr.trim().toLowerCase();
+  cleaned = cleaned.replace(/^https?:\/\//, '');
+  cleaned = cleaned.split('/')[0];
+  cleaned = cleaned.split(':')[0];
+  if (cleaned.startsWith('www.')) {
+    cleaned = cleaned.slice(4);
+  }
+  return cleaned;
+}
+
 export function publishBlogById(
   id: string,
   options?: {
@@ -74,29 +86,25 @@ export function publishBlogById(
   const index = blogs.findIndex((b) => b.id === id);
   if (index === -1) return null;
 
-  let domainToUse =
+  const rawDomain =
     options?.publishedDomain ||
     options?.selectedDomain ||
     options?.targetDomain ||
     blogs[index].selectedDomain ||
     blogs[index].targetDomain ||
-    'https://hutechlabs.com/';
+    'hutechlabs.com';
 
-  if (!domainToUse.startsWith('http://') && !domainToUse.startsWith('https://')) {
-    domainToUse = `https://${domainToUse}`;
-  }
-
+  const canonicalDomain = normalizeDomain(rawDomain) || 'hutechlabs.com';
   const pathToUse = options?.publishPath || blogs[index].publishPath || '/blog';
   const slugToUse = options?.slug || blogs[index].slug;
-  const cleanDomain = domainToUse.endsWith('/') ? domainToUse.slice(0, -1) : domainToUse;
-  const fullUrl = options?.publishedUrl || `${cleanDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+  const fullUrl = options?.publishedUrl || `https://${canonicalDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
 
   blogs[index].status = 'published';
-  blogs[index].publishedAt = new Date().toISOString().split('T')[0];
+  blogs[index].publishedAt = blogs[index].publishedAt || new Date().toISOString().split('T')[0];
   blogs[index].updatedAt = new Date().toISOString();
-  blogs[index].targetDomain = domainToUse;
-  blogs[index].selectedDomain = domainToUse;
-  blogs[index].publishedDomain = domainToUse;
+  blogs[index].targetDomain = canonicalDomain;
+  blogs[index].selectedDomain = canonicalDomain;
+  blogs[index].publishedDomain = canonicalDomain;
   blogs[index].publishPath = pathToUse;
   blogs[index].slug = slugToUse;
   blogs[index].generatedUrl = fullUrl;
@@ -124,13 +132,10 @@ export function createBlog(data: Partial<BlogPost>): BlogPost | null {
     const nextId = `blog-${Date.now()}`;
     const title = data.title || 'Untitled Article';
     const slug = data.slug ? slugify(data.slug) : slugify(title);
-    let domain = data.selectedDomain || data.publishedDomain || data.targetDomain || 'https://hutechlabs.com/';
-    if (!domain.startsWith('http://') && !domain.startsWith('https://')) {
-      domain = `https://${domain}`;
-    }
+    const rawDomain = data.selectedDomain || data.publishedDomain || data.targetDomain || 'hutechlabs.com';
+    const canonicalDomain = normalizeDomain(rawDomain) || 'hutechlabs.com';
     const pathPrefix = data.publishPath || '/blog';
-    const cleanDomain = domain.endsWith('/') ? domain.slice(0, -1) : domain;
-    const genUrl = data.generatedUrl || `${cleanDomain}${pathPrefix}/${slug}`;
+    const genUrl = data.generatedUrl || `https://${canonicalDomain}${pathPrefix.startsWith('/') ? '' : '/'}${pathPrefix}/${slug}`;
 
     const newBlog: BlogPost = {
       id: nextId,
@@ -145,9 +150,9 @@ export function createBlog(data: Partial<BlogPost>): BlogPost | null {
       thumbnail: data.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200',
       status: (data.status as BlogStatus) || 'draft',
       adminComment: data.adminComment || '',
-      selectedDomain: domain,
-      targetDomain: domain,
-      publishedDomain: domain,
+      selectedDomain: canonicalDomain,
+      targetDomain: canonicalDomain,
+      publishedDomain: canonicalDomain,
       publishPath: pathPrefix,
       generatedUrl: genUrl,
       publishedUrl: genUrl,
@@ -177,30 +182,26 @@ export function updateBlog(id: string, data: Partial<BlogPost>): BlogPost | null
   if (index === -1) return null;
 
   const current = blogs[index];
-  let domainToUse =
+  const rawDomain =
     data.selectedDomain ||
     data.publishedDomain ||
     data.targetDomain ||
     current.selectedDomain ||
     current.publishedDomain ||
-    'https://hutechlabs.com/';
+    'hutechlabs.com';
 
-  if (!domainToUse.startsWith('http://') && !domainToUse.startsWith('https://')) {
-    domainToUse = `https://${domainToUse}`;
-  }
-
+  const canonicalDomain = normalizeDomain(rawDomain) || 'hutechlabs.com';
   const pathToUse = data.publishPath || current.publishPath || '/blog';
   const slugToUse = data.slug ? slugify(data.slug) : current.slug;
-  const cleanDomain = domainToUse.endsWith('/') ? domainToUse.slice(0, -1) : domainToUse;
-  const genUrl = `${cleanDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+  const genUrl = `https://${canonicalDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
 
   const updated: BlogPost = {
     ...current,
     ...data,
     slug: slugToUse,
-    selectedDomain: domainToUse,
-    targetDomain: domainToUse,
-    publishedDomain: domainToUse,
+    selectedDomain: canonicalDomain,
+    targetDomain: canonicalDomain,
+    publishedDomain: canonicalDomain,
     publishPath: pathToUse,
     generatedUrl: genUrl,
     publishedUrl: genUrl,
