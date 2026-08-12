@@ -90,7 +90,7 @@ export default function BlogsMasterPage() {
 
   const handleApprove = async (blog: BlogPost) => {
     try {
-      const domainToUse = blog.selectedDomain || blog.targetDomain || 'hutechsolutions.ai';
+      const domainToUse = blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechlabs.com';
       const res = await fetch('/api/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -273,7 +273,7 @@ export default function BlogsMasterPage() {
                 </tr>
               ) : (
                 filteredBlogs.map((blog) => {
-                  const targetDomain = blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechsolutions.ai';
+                  const targetDomain = blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechlabs.com';
 
                   return (
                     <tr key={blog.id} className="transition hover:bg-white/[0.03]">

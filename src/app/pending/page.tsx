@@ -54,7 +54,7 @@ export default function PendingApprovalPage() {
 
   const handleApprove = async (blog: BlogPost) => {
     try {
-      const targetDomain = blog.selectedDomain || blog.targetDomain || 'hutechsolutions.ai';
+      const targetDomain = blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechlabs.com';
       const publishPath = blog.publishPath || '/blog';
       const slug = blog.slug;
 
@@ -143,7 +143,7 @@ export default function PendingApprovalPage() {
           </div>
         ) : (
           filteredPending.map((blog) => {
-            const domain = blog.selectedDomain || blog.targetDomain || 'hutechsolutions.ai';
+            const domain = blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechlabs.com';
             const path = blog.publishPath || '/blog';
             const fullUrl = blog.generatedUrl || blog.publishedUrl || `https://${domain}${path}/${blog.slug}`;
             const writerName = blog.submittedBy || blog.author.name;

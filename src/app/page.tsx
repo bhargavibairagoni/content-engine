@@ -305,7 +305,7 @@ export default function DashboardPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 text-xs font-mono text-slate-400">
-                      {blog.targetDomain || 'hutechsolutions.ai'}
+                      {blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechlabs.com'}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">

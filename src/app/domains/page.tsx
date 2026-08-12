@@ -97,7 +97,7 @@ export default function DomainManagementPage() {
         </h2>
         <p className="text-sm leading-relaxed text-slate-300 max-w-2xl">
           Content Engine supports multi-domain publishing. Configure target domains like{' '}
-          <strong className="text-white">hutechsolutions.ai</strong>,{' '}
+          <strong className="text-white">hutechlabs.com</strong>,{' '}
           <strong className="text-emerald-300">sahajhr.in</strong>, or{' '}
           <strong className="text-indigo-300">company3.com</strong> to deploy stories seamlessly.
         </p>

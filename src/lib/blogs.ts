@@ -96,8 +96,9 @@ export function publishBlogById(
 
   const canonicalDomain = normalizeDomain(rawDomain) || 'hutechlabs.com';
   const pathToUse = options?.publishPath || blogs[index].publishPath || '/blog';
+  const cleanPath = pathToUse.startsWith('/') ? pathToUse : `/${pathToUse}`;
   const slugToUse = options?.slug || blogs[index].slug;
-  const fullUrl = options?.publishedUrl || `https://${canonicalDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+  const fullUrl = `https://${canonicalDomain}${cleanPath}/${slugToUse}`;
 
   blogs[index].status = 'published';
   blogs[index].publishedAt = blogs[index].publishedAt || new Date().toISOString().split('T')[0];
@@ -105,7 +106,7 @@ export function publishBlogById(
   blogs[index].targetDomain = canonicalDomain;
   blogs[index].selectedDomain = canonicalDomain;
   blogs[index].publishedDomain = canonicalDomain;
-  blogs[index].publishPath = pathToUse;
+  blogs[index].publishPath = cleanPath;
   blogs[index].slug = slugToUse;
   blogs[index].generatedUrl = fullUrl;
   blogs[index].publishedUrl = fullUrl;
@@ -135,7 +136,8 @@ export function createBlog(data: Partial<BlogPost>): BlogPost | null {
     const rawDomain = data.selectedDomain || data.publishedDomain || data.targetDomain || 'hutechlabs.com';
     const canonicalDomain = normalizeDomain(rawDomain) || 'hutechlabs.com';
     const pathPrefix = data.publishPath || '/blog';
-    const genUrl = data.generatedUrl || `https://${canonicalDomain}${pathPrefix.startsWith('/') ? '' : '/'}${pathPrefix}/${slug}`;
+    const cleanPath = pathPrefix.startsWith('/') ? pathPrefix : `/${pathPrefix}`;
+    const genUrl = `https://${canonicalDomain}${cleanPath}/${slug}`;
 
     const newBlog: BlogPost = {
       id: nextId,
@@ -153,7 +155,7 @@ export function createBlog(data: Partial<BlogPost>): BlogPost | null {
       selectedDomain: canonicalDomain,
       targetDomain: canonicalDomain,
       publishedDomain: canonicalDomain,
-      publishPath: pathPrefix,
+      publishPath: cleanPath,
       generatedUrl: genUrl,
       publishedUrl: genUrl,
       submittedBy: data.submittedBy || data.author?.name || 'Sarah Jenkins',
@@ -192,8 +194,9 @@ export function updateBlog(id: string, data: Partial<BlogPost>): BlogPost | null
 
   const canonicalDomain = normalizeDomain(rawDomain) || 'hutechlabs.com';
   const pathToUse = data.publishPath || current.publishPath || '/blog';
+  const cleanPath = pathToUse.startsWith('/') ? pathToUse : `/${pathToUse}`;
   const slugToUse = data.slug ? slugify(data.slug) : current.slug;
-  const genUrl = `https://${canonicalDomain}${pathToUse.startsWith('/') ? '' : '/'}${pathToUse}/${slugToUse}`;
+  const genUrl = `https://${canonicalDomain}${cleanPath}/${slugToUse}`;
 
   const updated: BlogPost = {
     ...current,
@@ -202,7 +205,7 @@ export function updateBlog(id: string, data: Partial<BlogPost>): BlogPost | null
     selectedDomain: canonicalDomain,
     targetDomain: canonicalDomain,
     publishedDomain: canonicalDomain,
-    publishPath: pathToUse,
+    publishPath: cleanPath,
     generatedUrl: genUrl,
     publishedUrl: genUrl,
     submittedBy: data.submittedBy || current.submittedBy || current.author.name,

@@ -1,38 +1,38 @@
 [
   {
     "id": "dom-1",
-    "domain": "https://hutechlabs.com/",
+    "domain": "hutechlabs.com",
     "status": "active",
     "isDefault": true
   },
   {
     "id": "dom-2",
-    "domain": "https://jhumjhumfoods.com/",
+    "domain": "jhumjhumfoods.com",
     "status": "active"
   },
   {
     "id": "dom-3",
-    "domain": "https://sahajhr.in/",
+    "domain": "sahajhr.in",
     "status": "active"
   },
   {
     "id": "dom-4",
-    "domain": "https://koraputcoffees.in/",
+    "domain": "koraputcoffees.in",
     "status": "active"
   },
   {
     "id": "dom-5",
-    "domain": "https://company1.ai/",
+    "domain": "company1.ai",
     "status": "active"
   },
   {
     "id": "dom-6",
-    "domain": "https://company.com/",
+    "domain": "company.com",
     "status": "active"
   },
   {
     "id": "dom-7",
-    "domain": "https://company2.com/",
+    "domain": "company2.com",
     "status": "active"
   }
 ]

@@ -20,13 +20,15 @@ export default function CreateContentPage() {
   const currentUser = user || { name: 'Sarah Jenkins', role: 'Writer', email: 'writer@contentengine.com', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', title: 'Senior Tech Writer' };
 
   const [domains, setDomains] = useState<string[]>([
-    'hutechsolutions.ai',
+    'hutechlabs.com',
+    'jhumjhumfoods.com',
     'sahajhr.in',
-    'company3.com',
+    'koraputcoffees.in',
     'company1.ai',
+    'company.com',
     'company2.com',
   ]);
-  const [selectedDomain, setSelectedDomain] = useState('hutechsolutions.ai');
+  const [selectedDomain, setSelectedDomain] = useState('hutechlabs.com');
   const [pathSelection, setPathSelection] = useState('/blog');
   const [customPath, setCustomPath] = useState('/insights');
 
@@ -68,7 +70,8 @@ export default function CreateContentPage() {
   };
 
   const activePath = pathSelection === '/custom' ? customPath : pathSelection;
-  const generatedUrl = `https://${selectedDomain}${activePath.startsWith('/') ? '' : '/'}${activePath}/${slug || slugify(title)}`;
+  const cleanPath = activePath.startsWith('/') ? activePath : `/${activePath}`;
+  const generatedUrl = `https://${selectedDomain}${cleanPath}/${slug || slugify(title)}`;
 
   const getBlogPayload = (status: BlogPost['status']): Partial<BlogPost> => ({
     title,

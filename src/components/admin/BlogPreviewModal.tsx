@@ -24,7 +24,7 @@ export default function BlogPreviewModal({ blog, isOpen, onClose }: BlogPreviewM
               Live Tenant Preview Mode
             </span>
             <span className="hidden sm:inline text-xs text-slate-400">
-              Simulating: https://{blog.targetDomain || 'hutechsolutions.ai'}{blog.publishPath || '/blog'}/{blog.slug}
+              Simulating: https://{blog.selectedDomain || blog.publishedDomain || blog.targetDomain || 'hutechlabs.com'}{blog.publishPath || '/blog'}/{blog.slug}
             </span>
           </div>
           <button

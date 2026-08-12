@@ -133,7 +133,7 @@ export default function PublishedPage() {
                 </tr>
               ) : (
                 filteredPublished.map((blog) => {
-                  const targetDomain = blog.targetDomain || 'hutechsolutions.ai';
+                  const targetDomain = blog.publishedDomain || blog.selectedDomain || blog.targetDomain || 'hutechlabs.com';
                   const publishPath = blog.publishPath || '/blog';
                   const liveUrl = `https://${targetDomain}${publishPath}/${blog.slug}`;
                   const localTenantUrl = `http://localhost:3002/blog/${blog.slug}`;

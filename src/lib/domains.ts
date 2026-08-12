@@ -11,13 +11,13 @@ export interface TargetDomain {
 const domainsFilePath = path.join(process.cwd(), 'src', 'data', 'domains.json');
 
 const INITIAL_DOMAINS: TargetDomain[] = [
-  { id: 'dom-1', domain: 'https://hutechlabs.com/', status: 'active', isDefault: true },
-  { id: 'dom-2', domain: 'https://jhumjhumfoods.com/', status: 'active' },
-  { id: 'dom-3', domain: 'https://sahajhr.in/', status: 'active' },
-  { id: 'dom-4', domain: 'https://koraputcoffees.in/', status: 'active' },
-  { id: 'dom-5', domain: 'https://company1.ai/', status: 'active' },
-  { id: 'dom-6', domain: 'https://company.com/', status: 'active' },
-  { id: 'dom-7', domain: 'https://company2.com/', status: 'active' },
+  { id: 'dom-1', domain: 'hutechlabs.com', status: 'active', isDefault: true },
+  { id: 'dom-2', domain: 'jhumjhumfoods.com', status: 'active' },
+  { id: 'dom-3', domain: 'sahajhr.in', status: 'active' },
+  { id: 'dom-4', domain: 'koraputcoffees.in', status: 'active' },
+  { id: 'dom-5', domain: 'company1.ai', status: 'active' },
+  { id: 'dom-6', domain: 'company.com', status: 'active' },
+  { id: 'dom-7', domain: 'company2.com', status: 'active' },
 ];
 
 export function getAllDomains(): TargetDomain[] {
@@ -33,18 +33,25 @@ export function getAllDomains(): TargetDomain[] {
   }
 }
 
+export function normalizeDomainName(rawStr?: string | null): string {
+  if (!rawStr) return '';
+  let cleaned = rawStr.trim().toLowerCase();
+  cleaned = cleaned.replace(/^https?:\/\//, '');
+  cleaned = cleaned.split('/')[0];
+  cleaned = cleaned.split(':')[0];
+  if (cleaned.startsWith('www.')) {
+    cleaned = cleaned.slice(4);
+  }
+  return cleaned;
+}
+
 export function addDomain(domainName: string): TargetDomain | null {
   try {
     const domains = getAllDomains();
-    let cleanDomain = domainName.trim();
-    if (!cleanDomain.startsWith('http://') && !cleanDomain.startsWith('https://')) {
-      cleanDomain = `https://${cleanDomain}`;
-    }
-    if (!cleanDomain.endsWith('/')) {
-      cleanDomain = `${cleanDomain}/`;
-    }
+    const cleanDomain = normalizeDomainName(domainName);
+    if (!cleanDomain) return null;
     
-    if (domains.some((d) => d.domain.toLowerCase() === cleanDomain.toLowerCase())) return null;
+    if (domains.some((d) => normalizeDomainName(d.domain) === cleanDomain)) return null;
 
     const newDom: TargetDomain = {
       id: `dom-${Date.now()}`,
