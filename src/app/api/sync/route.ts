@@ -13,8 +13,34 @@ const VALID_TENANTS = [
   'company2.com',
 ];
 
-const TENANT_SYNC_ENDPOINT = 'http://127.0.0.1:3002/api/sync';
-const TENANT_BULK_ENDPOINT = 'http://127.0.0.1:3002/api/receive-blog/bulk';
+function getTenantSyncEndpoints(canonicalDomain?: string): string[] {
+  const endpoints: string[] = [];
+  if (process.env.TENANT_SYNC_ENDPOINT) {
+    endpoints.push(process.env.TENANT_SYNC_ENDPOINT);
+  }
+  if (process.env.TENANT_API_BASE_URL) {
+    endpoints.push(`${process.env.TENANT_API_BASE_URL.replace(/\/$/, '')}/api/sync`);
+  }
+  if (canonicalDomain) {
+    endpoints.push(`https://${canonicalDomain}/api/sync`);
+  }
+  endpoints.push(`http://127.0.0.1:3002/api/sync`);
+  endpoints.push(`http://tenant-hutech:3002/api/sync`);
+  return Array.from(new Set(endpoints));
+}
+
+function getTenantBulkEndpoints(): string[] {
+  const endpoints: string[] = [];
+  if (process.env.TENANT_BULK_ENDPOINT) {
+    endpoints.push(process.env.TENANT_BULK_ENDPOINT);
+  }
+  if (process.env.TENANT_API_BASE_URL) {
+    endpoints.push(`${process.env.TENANT_API_BASE_URL.replace(/\/$/, '')}/api/receive-blog/bulk`);
+  }
+  endpoints.push(`http://127.0.0.1:3002/api/receive-blog/bulk`);
+  endpoints.push(`http://tenant-hutech:3002/api/receive-blog/bulk`);
+  return Array.from(new Set(endpoints));
+}
 function getTenantBlogsFilePath(): string | null {
   const candidates = [
     path.join(process.cwd(), '..', 'tenant-hutech', 'src', 'data', 'blogs.json'),
@@ -22,7 +48,7 @@ function getTenantBlogsFilePath(): string | null {
     path.resolve(process.cwd(), '..', 'tenant-hutech', 'src', 'data', 'blogs.json'),
   ];
   for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
+    if (fs.existsSync(/*turbopackIgnore: true*/ c)) return c;
   }
   return null;
 }
@@ -31,7 +57,7 @@ function saveToTenantDisk(blog: BlogPost): boolean {
   try {
     const tenantFilePath = getTenantBlogsFilePath();
     if (!tenantFilePath) return false;
-    const fileData = fs.readFileSync(tenantFilePath, 'utf8');
+    const fileData = fs.readFileSync(/*turbopackIgnore: true*/ tenantFilePath, 'utf8');
     const blogs = JSON.parse(fileData) as BlogPost[];
 
     const canonicalDomain = normalizeDomain(blog.publishedDomain || blog.selectedDomain || blog.targetDomain || 'hutechlabs.com');
@@ -59,7 +85,7 @@ function saveToTenantDisk(blog: BlogPost): boolean {
       blogs.unshift(publishedBlog);
     }
 
-    fs.writeFileSync(tenantFilePath, JSON.stringify(blogs, null, 2), 'utf8');
+    fs.writeFileSync(/*turbopackIgnore: true*/ tenantFilePath, JSON.stringify(blogs, null, 2), 'utf8');
     return true;
   } catch (err) {
     console.error('[SYNC DISK FAIL]', err);
@@ -86,7 +112,7 @@ function bulkSaveToTenantDisk(publishedBlogs: BlogPost[]): boolean {
       };
     });
 
-    fs.writeFileSync(tenantFilePath, JSON.stringify(normalized, null, 2), 'utf8');
+    fs.writeFileSync(/*turbopackIgnore: true*/ tenantFilePath, JSON.stringify(normalized, null, 2), 'utf8');
     return true;
   } catch (err) {
     console.error('[SYNC BULK DISK FAIL]', err);
@@ -164,26 +190,28 @@ export async function POST(request: Request) {
         );
       }
 
-      // Synchronize to Tenant Application over HTTP
+      // Synchronize to Tenant Application over HTTP via candidate endpoints
       let httpSuccess = false;
-      try {
-        const res = await fetch(TENANT_SYNC_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Host: canonicalDomain,
-          },
-          body: JSON.stringify({ blog: publishedBlog }),
-        });
+      const syncEndpoints = getTenantSyncEndpoints(canonicalDomain);
+      for (const endpoint of syncEndpoints) {
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Host: canonicalDomain,
+            },
+            body: JSON.stringify({ blog: publishedBlog }),
+          });
 
-        if (res.ok) {
-          httpSuccess = true;
-        } else {
-          const detail = await res.text();
-          console.warn(`[SYNC HTTP WARN] Tenant port 3002 responded with status ${res.status}: ${detail}`);
+          if (res.ok) {
+            httpSuccess = true;
+            console.log(`[SYNC HTTP SUCCESS] Blog synced via ${endpoint} for ${canonicalDomain}`);
+            break;
+          }
+        } catch (httpErr) {
+          // try next candidate
         }
-      } catch (httpErr) {
-        console.warn(`[SYNC HTTP EXCEPTION] Port 3002 push failed, engaging disk fallback:`, httpErr);
       }
 
       const diskSuccess = saveToTenantDisk(publishedBlog);
@@ -214,17 +242,21 @@ export async function POST(request: Request) {
     const publishedBlogs = getAllBlogs().filter((b) => b.status === 'published');
 
     let httpBulkSuccess = false;
-    try {
-      const res = await fetch(TENANT_BULK_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(publishedBlogs),
-      });
-      if (res.ok) {
-        httpBulkSuccess = true;
+    const bulkEndpoints = getTenantBulkEndpoints();
+    for (const endpoint of bulkEndpoints) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(publishedBlogs),
+        });
+        if (res.ok) {
+          httpBulkSuccess = true;
+          break;
+        }
+      } catch (err) {
+        // try next candidate
       }
-    } catch (err) {
-      console.warn(`[SYNC BULK HTTP WARN] HTTP bulk push failed, fallback to disk:`, err);
     }
 
     const diskBulkSuccess = bulkSaveToTenantDisk(publishedBlogs);

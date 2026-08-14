@@ -3,6 +3,20 @@ import { normalizeDomain, publishBlogById, getBlogById, BlogPost } from '@/lib/b
 import fs from 'fs';
 import path from 'path';
 
+function getTenantSyncEndpoints(canonicalDomain: string): string[] {
+  const endpoints: string[] = [];
+  if (process.env.TENANT_SYNC_ENDPOINT) {
+    endpoints.push(process.env.TENANT_SYNC_ENDPOINT);
+  }
+  if (process.env.TENANT_API_BASE_URL) {
+    endpoints.push(`${process.env.TENANT_API_BASE_URL.replace(/\/$/, '')}/api/sync`);
+  }
+  endpoints.push(`https://${canonicalDomain}/api/sync`);
+  endpoints.push(`http://127.0.0.1:3002/api/sync`);
+  endpoints.push(`http://tenant-hutech:3002/api/sync`);
+  return Array.from(new Set(endpoints));
+}
+
 function getTenantBlogsFilePath(): string | null {
   const candidates = [
     path.join(process.cwd(), '..', 'tenant-hutech', 'src', 'data', 'blogs.json'),
@@ -10,7 +24,7 @@ function getTenantBlogsFilePath(): string | null {
     path.resolve(process.cwd(), '..', 'tenant-hutech', 'src', 'data', 'blogs.json'),
   ];
   for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
+    if (fs.existsSync(/*turbopackIgnore: true*/ c)) return c;
   }
   return null;
 }
@@ -19,7 +33,7 @@ function saveToTenantDisk(blog: BlogPost): boolean {
   try {
     const tenantFilePath = getTenantBlogsFilePath();
     if (!tenantFilePath) return false;
-    const fileData = fs.readFileSync(tenantFilePath, 'utf8');
+    const fileData = fs.readFileSync(/*turbopackIgnore: true*/ tenantFilePath, 'utf8');
     const blogs = JSON.parse(fileData) as BlogPost[];
 
     const canonicalDomain = normalizeDomain(blog.publishedDomain || blog.selectedDomain || blog.targetDomain || 'hutechlabs.com');
@@ -47,7 +61,7 @@ function saveToTenantDisk(blog: BlogPost): boolean {
       blogs.unshift(publishedBlog);
     }
 
-    fs.writeFileSync(tenantFilePath, JSON.stringify(blogs, null, 2), 'utf8');
+    fs.writeFileSync(/*turbopackIgnore: true*/ tenantFilePath, JSON.stringify(blogs, null, 2), 'utf8');
     return true;
   } catch (err) {
     console.error('[PUBLISH DISK FAIL]', err);
@@ -78,26 +92,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Blog not found' }, { status: 404 });
     }
 
-    // Attempt HTTP push to Tenant Website /api/sync
+    // Attempt HTTP push to Tenant Website /api/sync over dynamic candidate endpoints
     let httpSuccess = false;
-    try {
-      const res = await fetch(TENANT_SYNC_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Host: canonicalDomain,
-        },
-        body: JSON.stringify({ blog }),
-      });
+    const syncEndpoints = getTenantSyncEndpoints(canonicalDomain);
 
-      if (res.ok) {
-        httpSuccess = true;
-      } else {
-        const errText = await res.text();
-        console.warn(`[PUBLISH HTTP WARN] Tenant /api/sync returned ${res.status}: ${errText}`);
+    for (const endpoint of syncEndpoints) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Host: canonicalDomain,
+          },
+          body: JSON.stringify({ blog }),
+        });
+
+        if (res.ok) {
+          httpSuccess = true;
+          console.log(`[PUBLISH HTTP SUCCESS] Blog synced successfully via ${endpoint} for domain ${canonicalDomain}`);
+          break;
+        }
+      } catch (pushErr) {
+        // continue to next endpoint candidate
       }
-    } catch (pushErr) {
-      console.warn('[PUBLISH HTTP WARN] Direct push to tenant port 3002 failed, engaging disk fallback:', pushErr);
     }
 
     // Disk fallback

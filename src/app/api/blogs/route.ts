@@ -1,15 +1,40 @@
 import { NextResponse } from 'next/server';
 import { deleteBlogById, getAllBlogs } from '@/lib/blogs';
 
-const TENANT_BULK_ENDPOINT = 'http://127.0.0.1:3002/api/receive-blog/bulk';
+function getTenantReceiveEndpoints(): { bulk: string[]; single: string[] } {
+  const bulk: string[] = [];
+  const single: string[] = [];
+  if (process.env.TENANT_API_BASE_URL) {
+    const base = process.env.TENANT_API_BASE_URL.replace(/\/$/, '');
+    bulk.push(`${base}/api/receive-blog/bulk`);
+    single.push(`${base}/api/receive-blog`);
+  }
+  bulk.push('http://127.0.0.1:3002/api/receive-blog/bulk');
+  bulk.push('http://tenant-hutech:3002/api/receive-blog/bulk');
+  single.push('http://127.0.0.1:3002/api/receive-blog');
+  single.push('http://tenant-hutech:3002/api/receive-blog');
+
+  return {
+    bulk: Array.from(new Set(bulk)),
+    single: Array.from(new Set(single)),
+  };
+}
 
 async function reconcileTenantPublishedBlogs() {
   const published = getAllBlogs().filter((b) => b.status === 'published');
-  await fetch(TENANT_BULK_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(published),
-  });
+  const { bulk } = getTenantReceiveEndpoints();
+  for (const endpoint of bulk) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(published),
+      });
+      if (res.ok) break;
+    } catch {
+      // try next
+    }
+  }
 }
 
 export async function GET() {
@@ -35,14 +60,18 @@ export async function DELETE(req: Request) {
     if (!deleted) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     // Notify tenant to remove the blog and reconcile the full published state.
-    try {
-      await fetch('http://127.0.0.1:3002/api/receive-blog', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: deleted.id, slug: deleted.slug }),
-      });
-    } catch (err) {
-      console.warn('Failed to notify tenant of delete:', err);
+    const { single } = getTenantReceiveEndpoints();
+    for (const endpoint of single) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: deleted.id, slug: deleted.slug }),
+        });
+        if (res.ok) break;
+      } catch (err) {
+        // try next
+      }
     }
 
     try {
