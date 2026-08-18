@@ -1,5 +1,57 @@
 [
   {
+    "id": "tc2b-1787049999817",
+    "slug": "payroll-automation-best-practices",
+    "title": "Payroll Automation Best Practices",
+    "excerpt": "Excerpt for Payroll Automation Best Practices",
+    "content": "<p>Detailed article content for Payroll Automation Best Practices</p>",
+    "author": {
+      "name": "Writer Agent",
+      "role": "Staff Writer",
+      "avatar": ""
+    },
+    "category": "Enterprise Tech",
+    "readTime": "4 min read",
+    "publishedAt": "2026-08-18",
+    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200",
+    "status": "published",
+    "selectedDomain": "sahajhr.in",
+    "targetDomain": "sahajhr.in",
+    "publishedDomain": "sahajhr.in",
+    "publishPath": "/blog",
+    "generatedUrl": "https://sahajhr.in/blog/payroll-automation-best-practices",
+    "publishedUrl": "https://sahajhr.in/blog/payroll-automation-best-practices",
+    "submittedBy": "Writer Agent",
+    "submittedDate": "2026-08-18T10:46:39.826Z",
+    "updatedAt": "2026-08-18T10:46:39.826Z"
+  },
+  {
+    "id": "tc2b-1787049958867",
+    "slug": "payroll-automation-best-practices",
+    "title": "Payroll Automation Best Practices",
+    "excerpt": "Excerpt for Payroll Automation Best Practices",
+    "content": "<p>Detailed article content for Payroll Automation Best Practices</p>",
+    "author": {
+      "name": "Writer Agent",
+      "role": "Staff Writer",
+      "avatar": ""
+    },
+    "category": "Enterprise Tech",
+    "readTime": "4 min read",
+    "publishedAt": "2026-08-18",
+    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200",
+    "status": "published",
+    "selectedDomain": "sahajhr.in",
+    "targetDomain": "sahajhr.in",
+    "publishedDomain": "sahajhr.in",
+    "publishPath": "/blog",
+    "generatedUrl": "https://sahajhr.in/blog/payroll-automation-best-practices",
+    "publishedUrl": "https://sahajhr.in/blog/payroll-automation-best-practices",
+    "submittedBy": "Writer Agent",
+    "submittedDate": "2026-08-18T10:45:58.877Z",
+    "updatedAt": "2026-08-18T10:45:58.877Z"
+  },
+  {
     "id": "test-1787049170299-company2",
     "slug": "test-blog-company2-com",
     "title": "Verification Test Article for company2.com",

@@ -284,7 +284,7 @@ export function getTenantBlogsFilePath(): string | null {
     path.resolve(process.cwd(), '..', 'tenant-hutech', 'src', 'data', 'blogs.json'),
   ];
   for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
+    if (fs.existsSync(/*turbopackIgnore: true*/ c)) return c;
   }
   return null;
 }
@@ -293,7 +293,7 @@ export function deleteFromTenantDisk(id: string, slug?: string, publishedDomain?
   try {
     const tenantFilePath = getTenantBlogsFilePath();
     if (!tenantFilePath) return false;
-    const fileData = fs.readFileSync(tenantFilePath, 'utf8');
+    const fileData = fs.readFileSync(/*turbopackIgnore: true*/ tenantFilePath, 'utf8');
     let blogs = JSON.parse(fileData) as BlogPost[];
     const targetNorm = publishedDomain ? normalizeDomain(publishedDomain) : null;
 
