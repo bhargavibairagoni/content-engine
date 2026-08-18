@@ -5,9 +5,10 @@ import Layout from '@/components/Layout';
 import StatusBadge from '@/components/admin/StatusBadge';
 import BlogPreviewModal from '@/components/admin/BlogPreviewModal';
 import PublishModal from '@/components/admin/PublishModal';
+import DeleteConfirmModal from '@/components/admin/DeleteConfirmModal';
 import { useToast } from '@/components/ui/Toast';
 import type { BlogPost } from '@/lib/blogs';
-import { Globe, ExternalLink, Eye, Rocket, RefreshCw } from 'lucide-react';
+import { Globe, ExternalLink, Eye, Rocket, RefreshCw, Trash2 } from 'lucide-react';
 
 export default function PublishedPage() {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
@@ -15,6 +16,8 @@ export default function PublishedPage() {
   const [search, setSearch] = useState('');
   const [previewBlog, setPreviewBlog] = useState<BlogPost | null>(null);
   const [publishBlog, setPublishBlog] = useState<BlogPost | null>(null);
+  const [deleteBlog, setDeleteBlog] = useState<BlogPost | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const { showToast } = useToast();
 
@@ -73,6 +76,32 @@ export default function PublishedPage() {
       }
     } catch (err) {
       showToast('Error updating publish route', 'error');
+    }
+  };
+
+  const handleConfirmDelete = async (blogToDelete: BlogPost) => {
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/blogs/${blogToDelete.id}`, { method: 'DELETE' });
+      const data = await res.json();
+
+      if (res.ok && data.success !== false) {
+        showToast(
+          data.message || `Blog deleted and unpublished successfully from ${blogToDelete.publishedDomain || 'tenant'}.`,
+          'success'
+        );
+        setDeleteBlog(null);
+        await fetchBlogs();
+      } else {
+        showToast(
+          data.error || 'Blog deletion could not be synchronized with the tenant.',
+          'error'
+        );
+      }
+    } catch (err) {
+      showToast('Blog deletion could not be synchronized with the tenant.', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -181,6 +210,14 @@ export default function PublishedPage() {
                             Open Site
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
+
+                          <button
+                            onClick={() => setDeleteBlog(blog)}
+                            title="Delete & Unpublish Article"
+                            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 transition"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -203,6 +240,13 @@ export default function PublishedPage() {
         isOpen={!!publishBlog}
         onClose={() => setPublishBlog(null)}
         onConfirmPublish={handlePublishSubmit}
+      />
+      <DeleteConfirmModal
+        blog={deleteBlog}
+        isOpen={!!deleteBlog}
+        onClose={() => setDeleteBlog(null)}
+        onConfirmDelete={handleConfirmDelete}
+        isDeleting={isDeleting}
       />
     </Layout>
   );

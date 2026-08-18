@@ -29,12 +29,16 @@ import {
   PenTool,
 } from 'lucide-react';
 
+import DeleteConfirmModal from '@/components/admin/DeleteConfirmModal';
+
 export default function DashboardPage() {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [previewBlog, setPreviewBlog] = useState<BlogPost | null>(null);
   const [publishBlog, setPublishBlog] = useState<BlogPost | null>(null);
   const [rejectBlog, setRejectBlog] = useState<BlogPost | null>(null);
+  const [deleteBlog, setDeleteBlog] = useState<BlogPost | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [search, setSearch] = useState('');
 
   const { showToast } = useToast();
@@ -151,16 +155,50 @@ export default function DashboardPage() {
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
+  const handleDelete = async (blog: BlogPost) => {
+    if (blog.status === 'published') {
+      setDeleteBlog(blog);
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to delete "${blog.title}"?`)) return;
     try {
-      const res = await fetch(`/api/blogs/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        showToast(`Deleted "${title}"`, 'success');
+      const res = await fetch(`/api/blogs/${blog.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok && data.success !== false) {
+        showToast(data.message || `Deleted "${blog.title}"`, 'success');
         await fetchBlogs();
+      } else {
+        showToast(data.error || 'Failed to delete article', 'error');
       }
     } catch (err) {
       showToast('Failed to delete article', 'error');
+    }
+  };
+
+  const handleConfirmDeletePublished = async (blogToDelete: BlogPost) => {
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/blogs/${blogToDelete.id}`, { method: 'DELETE' });
+      const data = await res.json();
+
+      if (res.ok && data.success !== false) {
+        showToast(
+          data.message || `Blog deleted and unpublished successfully from ${blogToDelete.publishedDomain || 'tenant'}.`,
+          'success'
+        );
+        setDeleteBlog(null);
+        await fetchBlogs();
+      } else {
+        showToast(
+          data.error || 'Blog deletion could not be synchronized with the tenant.',
+          'error'
+        );
+      }
+    } catch (err) {
+      showToast('Blog deletion could not be synchronized with the tenant.', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -367,7 +405,7 @@ export default function DashboardPage() {
 
                         {/* Delete */}
                         <button
-                          onClick={() => handleDelete(blog.id, blog.title)}
+                          onClick={() => handleDelete(blog)}
                           title="Delete Article"
                           className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 transition"
                         >
@@ -400,6 +438,13 @@ export default function DashboardPage() {
         isOpen={!!rejectBlog}
         onClose={() => setRejectBlog(null)}
         onConfirmReject={handleConfirmReject}
+      />
+      <DeleteConfirmModal
+        blog={deleteBlog}
+        isOpen={!!deleteBlog}
+        onClose={() => setDeleteBlog(null)}
+        onConfirmDelete={handleConfirmDeletePublished}
+        isDeleting={isDeleting}
       />
     </Layout>
   );

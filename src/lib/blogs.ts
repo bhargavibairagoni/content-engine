@@ -276,3 +276,43 @@ export function deleteBlogById(id: string): BlogPost | null {
     return null;
   }
 }
+
+export function getTenantBlogsFilePath(): string | null {
+  const candidates = [
+    path.join(process.cwd(), '..', 'tenant-hutech', 'src', 'data', 'blogs.json'),
+    path.join(process.cwd(), 'tenant-hutech', 'src', 'data', 'blogs.json'),
+    path.resolve(process.cwd(), '..', 'tenant-hutech', 'src', 'data', 'blogs.json'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
+export function deleteFromTenantDisk(id: string, slug?: string, publishedDomain?: string): boolean {
+  try {
+    const tenantFilePath = getTenantBlogsFilePath();
+    if (!tenantFilePath) return false;
+    const fileData = fs.readFileSync(tenantFilePath, 'utf8');
+    let blogs = JSON.parse(fileData) as BlogPost[];
+    const targetNorm = publishedDomain ? normalizeDomain(publishedDomain) : null;
+
+    const index = blogs.findIndex((b) => {
+      const matchesIdOrSlug = (id && b.id === id) || (slug && b.slug === slug);
+      if (!matchesIdOrSlug) return false;
+      if (targetNorm) {
+        const blogDomain = b.publishedDomain || b.selectedDomain || b.targetDomain || '';
+        return normalizeDomain(blogDomain) === targetNorm;
+      }
+      return true;
+    });
+
+    if (index === -1) return false;
+    blogs.splice(index, 1);
+    fs.writeFileSync(tenantFilePath, JSON.stringify(blogs, null, 2), 'utf8');
+    return true;
+  } catch (err) {
+    console.error('[DELETE TENANT DISK FAIL]', err);
+    return false;
+  }
+}
